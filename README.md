@@ -70,6 +70,7 @@ La dashboard locale di Supabase (Studio) è su http://127.0.0.1:54323.
 | `bun run test` | Jest |
 | `bun run db:start` / `db:stop` | Avvia / ferma Supabase in locale |
 | `bun run db:reset` | Ricrea il database da zero: migrazioni + `supabase/seed.sql` |
+| `bun run db:test` | Test del database (pgTAP) in `supabase/tests/database/` |
 | `bun run db:types` | Genera i tipi TypeScript dallo schema in `src/data/database.types.ts` |
 | `bun expo install <pacchetto>` | Installa una libreria nella versione compatibile con l'SDK |
 
@@ -94,6 +95,7 @@ src/
 supabase/
   migrations/               schema del database, versionato
   seed.sql                  dati di esempio per lo sviluppo
+  tests/database/           test del database: permessi e regole (pgTAP)
 docs/adr/                   decisioni architetturali
 ```
 
@@ -107,7 +109,28 @@ bunx supabase migration new nome_modifica   # crea supabase/migrations/<timestam
 bun run db:reset                            # verifica che tutto si applichi da zero
 ```
 
-Ogni tabella nuova ha bisogno di Row Level Security e di policy esplicite: guarda la prima migrazione come esempio.
+Ogni tabella nuova ha bisogno di Row Level Security e di policy esplicite. Lo schema segue sempre lo stesso ordine: tabella → `revoke all` ad `anon` e `authenticated` → `grant` del minimo → policy. Guarda le migrazioni del 30 novembre come esempio e il perché in [ADR 0003](docs/adr/0003-modello-dati-backend.md).
+
+Dopo ogni modifica:
+
+```bash
+bun run db:reset   # tutto si applica da zero
+bun run db:test    # i permessi sono ancora quelli giusti
+```
+
+## Utenti e ruoli
+
+L'app si usa solo da registrati (email e password, con conferma dell'indirizzo). Chi si registra è `student`; i moderatori e gli admin li promuove un admin.
+
+- **Email in locale:** nessuna email esce dal computer. Quelle di conferma arrivano nella casella di prova su http://127.0.0.1:54324.
+- **Primo admin** (una volta per ambiente): registrati dall'app, poi nello Studio (SQL editor) esegui
+
+  ```sql
+  update public.profiles set role = 'admin'
+  where id = (select id from auth.users where email = 'tuo.indirizzo@stud.unive.it');
+  ```
+
+- **Promuovere un moderatore** (da admin, dall'app): `supabase.rpc('set_user_role', { target_user: '<id>', new_role: 'moderator' })`.
 
 ## Come lavoriamo
 
