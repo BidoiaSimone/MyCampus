@@ -21,8 +21,7 @@ export function useAsync<T>(fn: () => Promise<T>, deps: readonly (string | numbe
       })
       .catch((error: unknown) => {
         if (cancelled) return;
-        const asError = error instanceof Error ? error : new Error(String(error));
-        setResult({ key, settled: { status: 'error', error: asError } });
+        setResult({ key, settled: { status: 'error', error: toError(error) } });
       });
     return () => {
       cancelled = true;
@@ -39,4 +38,18 @@ export function useAsync<T>(fn: () => Promise<T>, deps: readonly (string | numbe
     return { status: 'error' as const, data: undefined, error: result.settled.error, retry };
   }
   return { status: 'success' as const, data: result.settled.data, error: undefined, retry };
+}
+
+/**
+ * Supabase rifiuta con oggetti `{ message, code, details, hint }` che non sono `Error`:
+ * senza questo il messaggio diventerebbe "[object Object]".
+ */
+function toError(error: unknown): Error {
+  if (error instanceof Error) return error;
+  if (typeof error === 'object' && error !== null && 'message' in error) {
+    const { message, code } = error as { message: unknown; code?: unknown };
+    const text = String(message);
+    return new Error(typeof code === 'string' && code ? `${text} (${code})` : text);
+  }
+  return new Error(String(error));
 }
