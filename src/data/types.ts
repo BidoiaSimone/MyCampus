@@ -29,7 +29,8 @@ export type Category = {
   id: string;
   label_en: string;
   label_it: string;
-  emoji: string | null;
+  /** Nome di un'icona Lucide in kebab-case (es. 'microwave'); `null` = icona generica. */
+  icon: string | null;
   sort_order: number;
 };
 
@@ -51,7 +52,7 @@ export type Place = {
 
 export type PlaceWithRelations = Place & {
   building: Pick<Building, 'id' | 'name'>;
-  category: Pick<Category, 'id' | 'label_en' | 'emoji'>;
+  category: Pick<Category, 'id' | 'label_en' | 'icon'>;
 };
 
 /** Un pin sulla mappa del campus: la punta sta in (x, y), frazioni 0–1 dell'immagine. */
@@ -81,7 +82,7 @@ export type CampusMap = {
 
 /** Un luogo con la sua categoria, per la schermata di un edificio. */
 export type PlaceWithCategory = Place & {
-  category: Pick<Category, 'id' | 'label_en' | 'emoji'>;
+  category: Pick<Category, 'id' | 'label_en' | 'icon'>;
 };
 
 export type BuildingWithPlaces = Building & {

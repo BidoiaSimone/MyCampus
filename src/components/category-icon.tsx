@@ -1,0 +1,56 @@
+import {
+  BookOpenText,
+  BriefcaseBusiness,
+  CanSoda,
+  Cigarette,
+  Croissant,
+  LibraryBig,
+  MapPin,
+  Microwave,
+  Presentation,
+  type LucideIcon,
+} from 'lucide-react-native';
+import { createElement } from 'react';
+
+/**
+ * Le icone Lucide che una categoria può usare, per nome (colonna `categories.icon`).
+ * Sono importate una per una, così l'app non si porta dietro tutte le icone di Lucide.
+ * Nuova categoria con un'icona nuova: aggiungila qui, con lo stesso nome del sito
+ * (https://lucide.dev/icons), e salva quel nome nel database.
+ */
+export const CATEGORY_ICONS: Record<string, LucideIcon> = {
+  presentation: Presentation,
+  'book-open-text': BookOpenText,
+  'library-big': LibraryBig,
+  'briefcase-business': BriefcaseBusiness,
+  microwave: Microwave,
+  'can-soda': CanSoda,
+  croissant: Croissant,
+  cigarette: Cigarette,
+  'map-pin': MapPin,
+};
+
+/** L'icona per un nome; senza nome, o con un nome non in elenco, quella generica. */
+export function categoryIcon(name: string | null | undefined): LucideIcon {
+  return (name && CATEGORY_ICONS[name]) || MapPin;
+}
+
+type CategoryIconProps = {
+  /** Il nome salvato in `categories.icon`. */
+  name: string | null | undefined;
+  color: string;
+  size?: number;
+};
+
+/** L'icona di una categoria: decorativa, il nome della categoria è sempre scritto accanto. */
+export function CategoryIcon({ name, color, size = 22 }: CategoryIconProps) {
+  // createElement e non <Icon />: l'icona è sempre una di quelle in CATEGORY_ICONS,
+  // non un componente creato a ogni render.
+  return createElement(categoryIcon(name), {
+    size,
+    color,
+    strokeWidth: 1.75,
+    accessible: false,
+    importantForAccessibility: 'no',
+  });
+}

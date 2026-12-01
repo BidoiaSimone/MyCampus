@@ -3,6 +3,7 @@ import { Stack } from 'expo-router/stack';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { AsyncView } from '@/components/async-view';
+import { CategoryIcon } from '@/components/category-icon';
 import { fetchPlace } from '@/data/places';
 import { useAsync } from '@/hooks/use-async';
 import { useTheme } from '@/hooks/use-theme';
@@ -21,9 +22,12 @@ export default function PlaceScreen() {
       <AsyncView {...place}>
         {(p) => (
           <ScrollView contentContainerStyle={styles.content}>
-            <Text style={[styles.badge, { backgroundColor: theme.accent, color: theme.onAccent }]}>
-              {[p.category.emoji, p.category.label_en].filter(Boolean).join(' ')}
-            </Text>
+            <View style={[styles.badge, { backgroundColor: theme.accent }]}>
+              <CategoryIcon name={p.category.icon} color={theme.onAccent} size={16} />
+              <Text style={[styles.badgeText, { color: theme.onAccent }]}>
+                {p.category.label_en}
+              </Text>
+            </View>
             <Text style={[styles.title, { color: theme.text }]}>{p.name}</Text>
 
             <View style={[styles.box, { backgroundColor: theme.surface, borderColor: theme.border }]}>
@@ -60,10 +64,14 @@ const styles = StyleSheet.create({
   },
   badge: {
     alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.xs,
     paddingHorizontal: Spacing.sm,
     paddingVertical: Spacing.xs,
     borderRadius: Radius.md,
-    overflow: 'hidden',
+  },
+  badgeText: {
     fontSize: FontSize.small,
     fontWeight: '600',
   },

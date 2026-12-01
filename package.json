@@ -21,8 +21,6 @@
   },
   "dependencies": {
     "@expo/ui": "~58.0.30",
-    "@hugeicons/core-free-icons": "^4.3.0",
-    "@hugeicons/react-native": "^1.0.16",
     "@react-native-masked-view/masked-view": "0.3.2",
     "@supabase/supabase-js": "^2.117.3",
     "expo": "~58.1.0",
@@ -44,6 +42,7 @@
     "expo-symbols": "~58.0.5",
     "expo-system-ui": "~58.0.7",
     "expo-web-browser": "~58.1.0",
+    "lucide-react-native": "^1.85.0",
     "panelui-native": "^0.109.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",
@@ -79,6 +78,9 @@
       "/node_modules/(?!(.bun|.pnpm|react-native|@react-native|@react-native-community|expo|@expo|@expo-google-fonts|react-navigation|@react-navigation|@sentry/react-native|native-base|standard-navigation))",
       "/node_modules/react-native-reanimated/plugin/",
       "/node_modules/@react-native/babel-preset/"
-    ]
+    ],
+    "moduleNameMapper": {
+      "^lucide-react-native$": "<rootDir>/node_modules/lucide-react-native/dist/cjs/lucide-react-native.js"
+    }
   }
 }

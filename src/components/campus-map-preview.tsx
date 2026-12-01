@@ -1,8 +1,7 @@
-import Maximize01Icon from '@hugeicons/core-free-icons/Maximize01Icon';
-import { HugeiconsIcon } from '@hugeicons/react-native';
 import { Skeleton } from 'panelui-native/components/skeleton';
 import { Typography } from 'panelui-native/components/typography';
 import { AnimatedPressable } from 'panelui-native/primitives/animated-pressable';
+import { Maximize2 } from 'lucide-react-native';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -78,7 +77,7 @@ export function CampusMapPreview({ campusId, onOpen, className }: CampusMapPrevi
       ) : null}
 
       <GlassSurface style={styles.chip}>
-        <HugeiconsIcon icon={Maximize01Icon} size={14} color={theme.text} strokeWidth={2} />
+        <Maximize2 size={14} color={theme.text} strokeWidth={2} />
         <Text style={[styles.chipText, { color: theme.text }]}>Open map</Text>
       </GlassSurface>
     </AnimatedPressable>

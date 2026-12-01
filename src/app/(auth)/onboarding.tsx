@@ -1,8 +1,4 @@
-import CheckmarkBadge01Icon from '@hugeicons/core-free-icons/CheckmarkBadge01Icon';
-import MapsLocation01Icon from '@hugeicons/core-free-icons/MapsLocation01Icon';
-import Search01Icon from '@hugeicons/core-free-icons/Search01Icon';
-import Coffee02Icon from '@hugeicons/core-free-icons/Coffee02Icon';
-import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react-native';
+import { BadgeCheck, Coffee, MapPinned, Search, type LucideIcon } from 'lucide-react-native';
 import { Button } from 'panelui-native/components/button';
 import { Typography } from 'panelui-native/components/typography';
 import { ScrollView, StyleSheet, View } from 'react-native';
@@ -13,24 +9,24 @@ import { useOnboarding } from '@/hooks/use-onboarding';
 import { useTheme } from '@/hooks/use-theme';
 import { Spacing } from '@/theme';
 
-const FEATURES: { icon: IconSvgElement; title: string; text: string }[] = [
+const FEATURES: { icon: LucideIcon; title: string; text: string }[] = [
   {
-    icon: Search01Icon,
+    icon: Search,
     title: 'Find any room, step by step',
     text: 'Pick what you need, then the building, then the room. No room codes to know in advance.',
   },
   {
-    icon: Coffee02Icon,
+    icon: Coffee,
     title: 'The everyday stuff',
     text: 'Where to heat your lunch, the bar, vending machines, study rooms and smoking areas.',
   },
   {
-    icon: MapsLocation01Icon,
+    icon: MapPinned,
     title: 'Campus at a glance',
     text: 'Every building on one map, so you know where you are and where to go next.',
   },
   {
-    icon: CheckmarkBadge01Icon,
+    icon: BadgeCheck,
     title: 'Checked on site',
     text: 'Places are added by the MyCampus team and checked in person by moderators on campus.',
   },
@@ -72,7 +68,7 @@ export default function OnboardingScreen() {
   );
 }
 
-function Feature({ icon, title, text }: { icon: IconSvgElement; title: string; text: string }) {
+function Feature({ icon: Icon, title, text }: { icon: LucideIcon; title: string; text: string }) {
   const theme = useTheme();
 
   return (
@@ -81,7 +77,7 @@ function Feature({ icon, title, text }: { icon: IconSvgElement; title: string; t
       accessible
       accessibilityLabel={`${title}. ${text}`}>
       <View className="h-11 w-11 items-center justify-center rounded-xl bg-sunflower">
-        <HugeiconsIcon icon={icon} size={22} color={theme.onAccent} strokeWidth={1.75} />
+        <Icon size={22} color={theme.onAccent} strokeWidth={1.75} />
       </View>
       <View className="flex-1 gap-0.5">
         <Typography type="large" weight="semibold">

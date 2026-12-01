@@ -1,5 +1,4 @@
-import UniversityIcon from '@hugeicons/core-free-icons/UniversityIcon';
-import { HugeiconsIcon } from '@hugeicons/react-native';
+import { University } from 'lucide-react-native';
 import { Button } from 'panelui-native/components/button';
 import { EmptyState } from 'panelui-native/components/empty-state';
 
@@ -13,7 +12,7 @@ export function NoCampus({ onChoose }: { onChoose: () => void }) {
     <EmptyState>
       <EmptyState.Header>
         <EmptyState.Media variant="icon">
-          <HugeiconsIcon icon={UniversityIcon} size={20} color={theme.text} strokeWidth={1.75} />
+          <University size={20} color={theme.text} strokeWidth={1.75} />
         </EmptyState.Media>
         <EmptyState.Title>No campus selected</EmptyState.Title>
         <EmptyState.Description>
