@@ -79,12 +79,17 @@ La dashboard locale di Supabase (Studio) è su http://127.0.0.1:54323.
 ```
 src/
   app/                      solo route (ogni file è una schermata)
-    index.tsx               home: ricerca, scorciatoie, mappa
-    profile.tsx             profilo: scelta delle scorciatoie
-    search/index.tsx        ricerca guidata, passo 1: cosa ti serve?
-    search/[category]/index.tsx      passo 2: quale edificio? (le scorciatoie partono da qui)
-    search/[category]/[building].tsx passo 3: quale luogo?
-    place/[id].tsx          scheda del luogo
+    _layout.tsx             sessione e route protette: (app) con l'accesso, (auth) senza
+    (auth)/onboarding.tsx   presentazione dell'app (solo la prima volta)
+    (auth)/welcome.tsx      scelta: registrati / accedi
+    (auth)/sign-in.tsx      accesso con email e password
+    (auth)/sign-up.tsx      registrazione
+    (app)/index.tsx         home: ricerca, scorciatoie, mappa
+    (app)/profile.tsx       profilo: account, uscita, scelta delle scorciatoie
+    (app)/search/index.tsx  ricerca guidata, passo 1: cosa ti serve?
+    (app)/search/[category]/index.tsx      passo 2: quale edificio? (le scorciatoie partono da qui)
+    (app)/search/[category]/[building].tsx passo 3: quale luogo?
+    (app)/place/[id].tsx    scheda del luogo
   components/               UI riutilizzabile (con i test accanto)
   data/                     query a Supabase e tipi
   hooks/                    hook riutilizzabili
@@ -120,9 +125,11 @@ bun run db:test    # i permessi sono ancora quelli giusti
 
 ## Utenti e ruoli
 
-L'app si usa solo da registrati (email e password, con conferma dell'indirizzo). Chi si registra è `student`; i moderatori e gli admin li promuove un admin.
+L'app si usa solo da registrati (email e password, senza conferma dell'indirizzo). Chi si registra è `student`; i moderatori e gli admin li promuove un admin.
 
-- **Email in locale:** nessuna email esce dal computer. Quelle di conferma arrivano nella casella di prova su http://127.0.0.1:54324.
+Il percorso nell'app: presentazione (solo al primo avvio) → scelta *registrati / accedi* → registrazione (nome, email, password di almeno 8 caratteri) → home, subito. Le funzioni sono in `src/data/auth.ts`; le motivazioni in [ADR 0004](docs/adr/0004-accesso-e-registrazione.md).
+
+- **Supabase in cloud:** `config.toml` vale solo in locale. Nel progetto in cloud, nelle impostazioni del provider Email, spegnete *Confirm email* e impostate la lunghezza minima della password a 8; se la conferma resta accesa, chi si registra crea l'account ma non entra nell'app.
 - **Primo admin** (una volta per ambiente): registrati dall'app, poi nello Studio (SQL editor) esegui
 
   ```sql

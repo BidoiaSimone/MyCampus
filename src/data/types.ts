@@ -1,6 +1,17 @@
 // Tipi scritti a mano, allineati a supabase/migrations.
 // Quando lo schema cresce, generateli con: bun run db:types
 
+export type UserRole = 'student' | 'moderator' | 'admin';
+
+/** Il profilo di chi ha fatto l'accesso (tabella `profiles`, creato dal database alla registrazione). */
+export type Profile = {
+  id: string;
+  display_name: string | null;
+  language: 'en' | 'it';
+  notify_by_email: boolean;
+  role: UserRole;
+};
+
 export type Category = {
   id: string;
   label_en: string;
