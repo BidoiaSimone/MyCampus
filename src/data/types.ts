@@ -10,6 +10,19 @@ export type Profile = {
   language: 'en' | 'it';
   notify_by_email: boolean;
   role: UserRole;
+  /** Il campus scelto dal profilo; `null` finché l'utente non ne sceglie uno. */
+  campus_id: string | null;
+};
+
+/** Le modifiche che l'utente può fare al proprio profilo (le colonne con `grant update`). */
+export type ProfileChanges = Partial<
+  Pick<Profile, 'display_name' | 'language' | 'notify_by_email' | 'campus_id'>
+>;
+
+export type Campus = {
+  id: string;
+  name: string;
+  address: string | null;
 };
 
 export type Category = {
@@ -26,12 +39,6 @@ export type Building = {
   address: string | null;
 };
 
-/** Un edificio con la sua posizione, dalla vista `building_locations`. */
-export type BuildingLocation = Building & {
-  latitude: number;
-  longitude: number;
-};
-
 export type Place = {
   id: string;
   category_id: string;
@@ -45,4 +52,38 @@ export type Place = {
 export type PlaceWithRelations = Place & {
   building: Pick<Building, 'id' | 'name'>;
   category: Pick<Category, 'id' | 'label_en' | 'emoji'>;
+};
+
+/** Un pin sulla mappa del campus: la punta sta in (x, y), frazioni 0–1 dell'immagine. */
+export type MapPin = {
+  buildingId: string;
+  name: string;
+  /** Il testo corto sul pin, es. 'GAMMA'. */
+  label: string;
+  x: number;
+  y: number;
+  /** Colore del testo sul vetro chiaro e su quello scuro; `null` = colore del testo normale. */
+  colorLight: string | null;
+  colorDark: string | null;
+};
+
+/** La pianta di un campus con i pin degli edifici. */
+export type CampusMap = {
+  campusId: string;
+  name: string;
+  lightUrl: string;
+  /** `null`: anche con il tema scuro si usa l'immagine chiara. */
+  darkUrl: string | null;
+  /** Dimensioni dell'immagine in pixel: danno il rapporto d'aspetto. */
+  size: { width: number; height: number };
+  pins: MapPin[];
+};
+
+/** Un luogo con la sua categoria, per la schermata di un edificio. */
+export type PlaceWithCategory = Place & {
+  category: Pick<Category, 'id' | 'label_en' | 'emoji'>;
+};
+
+export type BuildingWithPlaces = Building & {
+  places: PlaceWithCategory[];
 };

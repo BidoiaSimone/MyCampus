@@ -1,6 +1,12 @@
 import { supabase } from '@/lib/supabase';
 
-import type { Building, BuildingLocation, Category, Place, PlaceWithRelations } from './types';
+import type {
+  Building,
+  BuildingWithPlaces,
+  Category,
+  Place,
+  PlaceWithRelations,
+} from './types';
 
 /** Passo 1 della ricerca guidata: cosa ti serve? */
 export async function fetchCategories(): Promise<Category[]> {
@@ -33,16 +39,6 @@ export async function fetchBuildingsWithCategory(categoryId: string): Promise<Bu
   return (data ?? []).map(({ id, name, address }) => ({ id, name, address }));
 }
 
-/** Mappa della home: gli edifici che hanno una posizione. */
-export async function fetchBuildingLocations(): Promise<BuildingLocation[]> {
-  const { data, error } = await supabase
-    .from('building_locations')
-    .select('id, name, address, latitude, longitude')
-    .order('name');
-  if (error) throw error;
-  return data as BuildingLocation[];
-}
-
 /** Passo 3: i luoghi di quella categoria nell'edificio scelto. */
 export async function fetchPlaces(categoryId: string, buildingId: string): Promise<Place[]> {
   const { data, error } = await supabase
@@ -67,4 +63,19 @@ export async function fetchPlace(placeId: string): Promise<PlaceWithRelations> {
     .single();
   if (error) throw error;
   return data as unknown as PlaceWithRelations;
+}
+
+/** Un edificio con tutti i suoi luoghi (dal pin della mappa), dal piano più basso. */
+export async function fetchBuildingWithPlaces(buildingId: string): Promise<BuildingWithPlaces> {
+  const { data, error } = await supabase
+    .from('buildings')
+    .select(
+      'id, name, address, places(id, category_id, building_id, name, room_code, floor, description, category:categories(id, label_en, emoji))',
+    )
+    .eq('id', buildingId)
+    .order('floor', { referencedTable: 'places', nullsFirst: true })
+    .order('name', { referencedTable: 'places' })
+    .single();
+  if (error) throw error;
+  return data as unknown as BuildingWithPlaces;
 }

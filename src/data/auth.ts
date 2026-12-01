@@ -1,14 +1,13 @@
 import { supabase } from '@/lib/supabase';
 import { normalizeEmail, normalizeName } from '@/utils/auth-validation';
 
-import type { Profile } from './types';
-
 /**
  * Accesso e registrazione, sopra Supabase Auth: email e password, senza conferma dell'indirizzo
  * (`enable_confirmations = false` in supabase/config.toml, e lo stesso nel progetto in cloud).
  *
  * Il profilo non si crea da qui: lo crea il database alla registrazione (trigger
  * `on_auth_user_created`), da `student`, leggendo `display_name` dai metadati.
+ * Per leggerlo e modificarlo vedi src/data/profile.ts.
  *
  * Gli errori arrivano così come li dà Supabase (`AuthError`, con un `code`):
  * le schermate li traducono con `authErrorMessage` in src/utils/auth-errors.ts.
@@ -52,20 +51,4 @@ export async function signIn(values: { email: string; password: string }): Promi
 export async function signOut(): Promise<void> {
   const { error } = await supabase.auth.signOut();
   if (error) throw error;
-}
-
-/** Il profilo di chi ha fatto l'accesso. Le policy RLS lasciano leggere solo il proprio. */
-export async function fetchMyProfile(): Promise<Profile> {
-  const { data: claims, error: claimsError } = await supabase.auth.getClaims();
-  if (claimsError) throw claimsError;
-  const userId = claims?.claims.sub;
-  if (!userId) throw new AuthFlowError('session_not_found');
-
-  const { data, error } = await supabase
-    .from('profiles')
-    .select('id, display_name, language, notify_by_email, role')
-    .eq('id', userId)
-    .single();
-  if (error) throw error;
-  return data as Profile;
 }

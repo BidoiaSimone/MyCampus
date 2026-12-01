@@ -23,6 +23,9 @@ export const Colors = {
     danger: '#B42318',
     header: '#3730A3',
     onHeader: '#FFFFFF',
+    // Mappa del campus: il "vetro" dei pin quando il Liquid Glass non c'è (Android, iOS < 26).
+    mapGlass: 'rgba(255,255,255,0.84)',
+    mapShadow: '#000000',
   },
   dark: {
     primary: '#A5B4FC',
@@ -37,6 +40,8 @@ export const Colors = {
     danger: '#FDA29B',
     header: '#1C1B33',
     onHeader: '#FFFFFF',
+    mapGlass: 'rgba(52,52,56,0.84)',
+    mapShadow: '#000000',
   },
 } as const;
 
