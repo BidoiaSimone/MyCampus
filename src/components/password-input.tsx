@@ -1,6 +1,4 @@
-import ViewIcon from '@hugeicons/core-free-icons/ViewIcon';
-import ViewOffSlashIcon from '@hugeicons/core-free-icons/ViewOffSlashIcon';
-import { HugeiconsIcon } from '@hugeicons/react-native';
+import { Eye, EyeOff } from 'lucide-react-native';
 import { Input, type InputProps } from 'panelui-native/components/input';
 import { AnimatedPressable } from 'panelui-native/primitives/animated-pressable';
 import { useState, type Ref } from 'react';
@@ -32,11 +30,11 @@ export function PasswordInput({ ref, ...props }: PasswordInputProps) {
           hitSlop={8}
           pressScale={0.9}
           onPress={() => setVisible((v) => !v)}>
-          <HugeiconsIcon
-            icon={visible ? ViewOffSlashIcon : ViewIcon}
-            size={20}
-            color={theme.textSecondary}
-          />
+          {visible ? (
+            <EyeOff size={20} color={theme.textSecondary} strokeWidth={1.75} />
+          ) : (
+            <Eye size={20} color={theme.textSecondary} strokeWidth={1.75} />
+          )}
         </AnimatedPressable>
       }
     />

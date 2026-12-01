@@ -1,8 +1,9 @@
 import { GridItem } from 'panelui-native/components/grid-item';
 import { Skeleton } from 'panelui-native/components/skeleton';
-import { Text } from 'panelui-native/primitives/text';
 
+import { CategoryIcon } from '@/components/category-icon';
 import type { Category } from '@/data/types';
+import { useTheme } from '@/hooks/use-theme';
 import { MAX_SHORTCUTS } from '@/utils/shortcuts';
 
 type ShortcutGridProps = {
@@ -15,6 +16,8 @@ const COLUMNS = MAX_SHORTCUTS;
 
 /** Le scorciatoie della home: una riga di riquadri, ognuno apre la ricerca guidata già sulla sua categoria. */
 export function ShortcutGrid({ categories, onPress }: ShortcutGridProps) {
+  const theme = useTheme();
+
   if (!categories) {
     return (
       <GridItem.Group columns={COLUMNS} gap={8} aspect={0.85} size="sm">
@@ -36,7 +39,7 @@ export function ShortcutGrid({ categories, onPress }: ShortcutGridProps) {
           className="items-center px-1 pt-3"
           onPress={() => onPress(category)}>
           <GridItem.Media className="h-10 w-10 rounded-xl bg-sunflower">
-            <Text className="text-xl">{category.emoji ?? '📍'}</Text>
+            <CategoryIcon name={category.icon} color={theme.onAccent} />
           </GridItem.Media>
           <GridItem.Title numberOfLines={2} className="text-center leading-tight">
             {category.label_en}

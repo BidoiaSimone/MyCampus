@@ -1,5 +1,4 @@
-import UserCircleIcon from '@hugeicons/core-free-icons/UserCircleIcon';
-import { HugeiconsIcon } from '@hugeicons/react-native';
+import { CircleUserRound } from 'lucide-react-native';
 import { AnimatedPressable } from 'panelui-native/primitives/animated-pressable';
 
 import { useTheme } from '@/hooks/use-theme';
@@ -16,7 +15,7 @@ export function ProfileButton({ onPress }: { onPress: () => void }) {
       pressScale={0.9}
       onPress={onPress}
       className="h-9 w-9 items-center justify-center">
-      <HugeiconsIcon icon={UserCircleIcon} size={28} color={theme.onHeader} strokeWidth={1.75} />
+      <CircleUserRound size={28} color={theme.onHeader} strokeWidth={1.75} />
     </AnimatedPressable>
   );
 }

@@ -12,7 +12,7 @@ const category = (id: string, sort_order = 0): Category => ({
   id,
   label_en: id,
   label_it: id,
-  emoji: null,
+  icon: null,
   sort_order,
 });
 

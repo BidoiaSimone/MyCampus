@@ -6,7 +6,7 @@ describe('OptionCard', () => {
   it('shows title and subtitle and reacts to a tap', async () => {
     const onPress = jest.fn();
     await render(
-      <OptionCard title="Microwave" subtitle="Ground floor" emoji="🍲" onPress={onPress} />,
+      <OptionCard title="Microwave" subtitle="Ground floor" icon="microwave" onPress={onPress} />,
     );
 
     expect(screen.getByText('Microwave')).toBeTruthy();
