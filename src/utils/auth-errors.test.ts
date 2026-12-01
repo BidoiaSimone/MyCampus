@@ -1,4 +1,4 @@
-import { authErrorMessage } from './auth-errors';
+import { authErrorMessage, isSessionGone } from './auth-errors';
 
 describe('authErrorMessage', () => {
   it('explains wrong credentials', () => {
@@ -24,5 +24,19 @@ describe('authErrorMessage', () => {
       'Something went wrong. Try again in a moment.',
     );
     expect(authErrorMessage(undefined)).toBe('Something went wrong. Try again in a moment.');
+  });
+});
+
+describe('isSessionGone', () => {
+  it('recognises a session whose user no longer exists', () => {
+    expect(isSessionGone({ code: 'user_not_found', status: 403 })).toBe(true);
+    expect(isSessionGone({ code: 'session_not_found' })).toBe(true);
+  });
+
+  it('ignores other errors', () => {
+    expect(isSessionGone({ code: 'invalid_credentials' })).toBe(false);
+    expect(isSessionGone({ name: 'AuthRetryableFetchError', status: 0 })).toBe(false);
+    expect(isSessionGone(new Error('boom'))).toBe(false);
+    expect(isSessionGone(undefined)).toBe(false);
   });
 });

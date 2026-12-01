@@ -1,6 +1,6 @@
 # ADR 0002 — Componenti di interfaccia: PanelUI
 
-- **Stato:** accettato
+- **Stato:** accettato — la parte sulla mappa (MapLibre) è sostituita dall'[ADR 0005](0005-mappa-a-immagine.md)
 - **Data:** 2026-10-13
 
 ## Contesto

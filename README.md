@@ -4,14 +4,14 @@ La guida del campus pensata per chi arriva per la prima volta: dove si trova un'
 
 Il primo comportamento è una **ricerca guidata**: scegli cosa ti serve → scegli l'edificio → trovi il luogo.
 
-La **home** mostra, dall'alto: la barra di ricerca (che apre la ricerca guidata), le 4 scorciatoie scelte dal profilo e la mappa del campus.
+La **home** mostra, dall'alto: la barra di ricerca (che apre la ricerca guidata), le 4 scorciatoie scelte dal profilo e la mappa del campus scelto nel profilo, in piccolo: toccandola si apre la mappa grande, con i pin degli edifici.
 
 ## Stack
 
 | Livello | Tecnologia |
 |---|---|
 | App | Expo SDK 57 (React Native) + TypeScript + Expo Router |
-| Interfaccia | [PanelUI](https://panelui.dev/docs/components) (Uniwind / Tailwind 4) + mappa MapLibre |
+| Interfaccia | [PanelUI](https://panelui.dev/docs/components) (Uniwind / Tailwind 4); mappa a immagine con Gesture Handler + Reanimated ([ADR 0005](docs/adr/0005-mappa-a-immagine.md)) |
 | Backend | Supabase (API automatiche, Auth, Storage) |
 | Database | PostgreSQL + PostGIS |
 | Package manager | Bun |
@@ -26,7 +26,7 @@ Le motivazioni sono in [`docs/adr/`](docs/adr/).
 - [Bun](https://bun.sh) (la versione è fissata in `package.json` → `packageManager`)
 - Node.js LTS (la versione è in `.nvmrc`): Expo lo richiede per alcuni comandi
 - [Docker Desktop](https://www.docker.com/products/docker-desktop/) avviato: serve per Supabase in locale
-- Sul telefono: una **development build** di MyCampus, perché la mappa usa codice nativo (MapLibre). In Expo Go l'app funziona, ma al posto della mappa compare un avviso. Vedi [Development build](#development-build).
+- Sul telefono: **Expo Go** basta. Una [development build](#development-build) serve solo se aggiungete librerie con codice nativo che Expo Go non include.
 
 ## Primo avvio
 
@@ -84,8 +84,10 @@ src/
     (auth)/welcome.tsx      scelta: registrati / accedi
     (auth)/sign-in.tsx      accesso con email e password
     (auth)/sign-up.tsx      registrazione
-    (app)/index.tsx         home: ricerca, scorciatoie, mappa
-    (app)/profile.tsx       profilo: account, uscita, scelta delle scorciatoie
+    (app)/index.tsx         home: ricerca, scorciatoie, mappa piccola (senza campus: invito a sceglierlo)
+    (app)/map.tsx           mappa grande del campus: zoom, spostamento, pin degli edifici
+    (app)/building/[id].tsx un edificio (dal suo pin) con tutti i suoi luoghi
+    (app)/profile.tsx       profilo: nome, email, ruolo, campus, scorciatoie, uscita
     (app)/search/index.tsx  ricerca guidata, passo 1: cosa ti serve?
     (app)/search/[category]/index.tsx      passo 2: quale edificio? (le scorciatoie partono da qui)
     (app)/search/[category]/[building].tsx passo 3: quale luogo?
@@ -100,6 +102,7 @@ src/
 supabase/
   migrations/               schema del database, versionato
   seed.sql                  dati di esempio per lo sviluppo
+  storage/campus-maps/      le piante dei campus, caricate nel bucket campus-maps
   tests/database/           test del database: permessi e regole (pgTAP)
 docs/adr/                   decisioni architetturali
 ```
@@ -138,6 +141,19 @@ Il percorso nell'app: presentazione (solo al primo avvio) → scelta *registrati
   ```
 
 - **Promuovere un moderatore** (da admin, dall'app): `supabase.rpc('set_user_role', { target_user: '<id>', new_role: 'moderator' })`.
+
+## Il campus dell'utente
+
+Ogni utente sceglie il proprio campus dal profilo (`profiles.campus_id`): la scelta segue l'account su ogni dispositivo. Finché non l'ha scelto, la home mostra *No campus selected* con il pulsante per andare al profilo. Il profilo è caricato una volta in `src/app/(app)/_layout.tsx` e condiviso con `useProfile()` (`src/hooks/use-profile.tsx`).
+
+## Mappa del campus
+
+Ogni campus ha la sua pianta (PNG chiaro e scuro nel bucket `campus-maps`) e ogni edificio il suo pin (`map_x`, `map_y` in frazioni 0–1 dell'immagine, testo corto e colori). Gli edifici veri del campus scientifico e la sua mappa arrivano dalla migrazione `20261201141000_scientifico_buildings.sql`; i file da `supabase/storage/campus-maps`. Il perché in [ADR 0005](docs/adr/0005-mappa-a-immagine.md).
+
+```bash
+bunx supabase seed buckets            # carica (o ricarica) le piante nello Storage locale
+bunx supabase seed buckets --linked   # le carica nel progetto in cloud
+```
 
 ## Come lavoriamo
 

@@ -118,6 +118,15 @@ enabled = true
 # The maximum file size allowed (e.g. "5MB", "500KB").
 file_size_limit = "50MiB"
 
+# La pianta di ogni campus: i file in ./storage/campus-maps vengono caricati nel bucket
+# (in locale con `supabase start` o `supabase seed buckets`, in cloud con `supabase seed buckets --linked`).
+# Stesse impostazioni della migrazione 20261201140000_campus_maps.sql: tenerle allineate.
+[storage.buckets.campus-maps]
+public = true
+file_size_limit = "10MiB"
+allowed_mime_types = ["image/png", "image/webp", "image/jpeg"]
+objects_path = "./storage/campus-maps"
+
 # Uncomment to configure local storage buckets
 # [storage.buckets.images]
 # public = false

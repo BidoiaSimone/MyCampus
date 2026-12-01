@@ -37,3 +37,16 @@ export function authErrorMessage(error: unknown): string {
   if (status === 429) return MESSAGES.over_request_rate_limit;
   return FALLBACK;
 }
+
+/**
+ * La sessione salvata sul telefono non vale più: l'utente è stato cancellato (anche con un
+ * `db:reset` in locale) o la sessione è stata chiusa altrove. Non ha senso riprovare:
+ * bisogna uscire e rifare l'accesso.
+ */
+const SESSION_GONE = new Set(['user_not_found', 'session_not_found', 'refresh_token_not_found']);
+
+export function isSessionGone(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false;
+  const { code } = error as ErrorLike;
+  return !!code && SESSION_GONE.has(code);
+}

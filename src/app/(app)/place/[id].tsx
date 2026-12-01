@@ -9,7 +9,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { FontSize, Radius, Spacing } from '@/theme';
 import { formatFloor } from '@/utils/format-floor';
 
-/** Scheda di un luogo. Qui arriverà la mappa (MapLibre). */
+/** Scheda di un luogo. */
 export default function PlaceScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const place = useAsync(() => fetchPlace(id), [id]);
