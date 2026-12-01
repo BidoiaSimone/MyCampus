@@ -1,17 +1,22 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { CategoryIcon } from '@/components/category-icon';
 import { useTheme } from '@/hooks/use-theme';
 import { FontSize, Radius, Spacing } from '@/theme';
 
 type OptionCardProps = {
   title: string;
   subtitle?: string | null;
-  emoji?: string | null;
+  /**
+   * Icona della categoria (nome Lucide, vedi `categories.icon`). Assente: nessuna icona;
+   * `null`: icona generica.
+   */
+  icon?: string | null;
   onPress: () => void;
 };
 
 /** Una scelta nella ricerca guidata: categoria, edificio o luogo. */
-export function OptionCard({ title, subtitle, emoji, onPress }: OptionCardProps) {
+export function OptionCard({ title, subtitle, icon, onPress }: OptionCardProps) {
   const theme = useTheme();
 
   return (
@@ -23,7 +28,11 @@ export function OptionCard({ title, subtitle, emoji, onPress }: OptionCardProps)
         styles.card,
         { backgroundColor: theme.surface, borderColor: pressed ? theme.primary : theme.border },
       ]}>
-      {emoji ? <Text style={styles.emoji}>{emoji}</Text> : null}
+      {icon !== undefined ? (
+        <View style={[styles.iconTile, { backgroundColor: theme.accent }]}>
+          <CategoryIcon name={icon} color={theme.onAccent} />
+        </View>
+      ) : null}
       <View style={styles.texts}>
         <Text style={[styles.title, { color: theme.text }]}>{title}</Text>
         {subtitle ? (
@@ -44,8 +53,12 @@ const styles = StyleSheet.create({
     borderRadius: Radius.md,
     borderWidth: 1,
   },
-  emoji: {
-    fontSize: FontSize.title,
+  iconTile: {
+    width: 40,
+    height: 40,
+    borderRadius: Radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   texts: {
     flex: 1,

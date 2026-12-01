@@ -24,7 +24,7 @@ export default function CategoriesScreen() {
             renderItem={(category) => (
               <OptionCard
                 title={category.label_en}
-                emoji={category.emoji}
+                icon={category.icon}
                 onPress={() =>
                   router.push({ pathname: '/search/[category]', params: { category: category.id } })
                 }

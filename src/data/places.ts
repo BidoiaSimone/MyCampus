@@ -12,7 +12,7 @@ import type {
 export async function fetchCategories(): Promise<Category[]> {
   const { data, error } = await supabase
     .from('categories')
-    .select('id, label_en, label_it, emoji, sort_order')
+    .select('id, label_en, label_it, icon, sort_order')
     .order('sort_order');
   if (error) throw error;
   return data as Category[];
@@ -21,7 +21,7 @@ export async function fetchCategories(): Promise<Category[]> {
 export async function fetchCategory(categoryId: string): Promise<Category> {
   const { data, error } = await supabase
     .from('categories')
-    .select('id, label_en, label_it, emoji, sort_order')
+    .select('id, label_en, label_it, icon, sort_order')
     .eq('id', categoryId)
     .single();
   if (error) throw error;
@@ -57,7 +57,7 @@ export async function fetchPlace(placeId: string): Promise<PlaceWithRelations> {
   const { data, error } = await supabase
     .from('places')
     .select(
-      'id, category_id, building_id, name, room_code, floor, description, building:buildings(id, name), category:categories(id, label_en, emoji)',
+      'id, category_id, building_id, name, room_code, floor, description, building:buildings(id, name), category:categories(id, label_en, icon)',
     )
     .eq('id', placeId)
     .single();
@@ -70,7 +70,7 @@ export async function fetchBuildingWithPlaces(buildingId: string): Promise<Build
   const { data, error } = await supabase
     .from('buildings')
     .select(
-      'id, name, address, places(id, category_id, building_id, name, room_code, floor, description, category:categories(id, label_en, emoji))',
+      'id, name, address, places(id, category_id, building_id, name, room_code, floor, description, category:categories(id, label_en, icon))',
     )
     .eq('id', buildingId)
     .order('floor', { referencedTable: 'places', nullsFirst: true })

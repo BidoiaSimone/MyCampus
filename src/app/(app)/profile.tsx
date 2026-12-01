@@ -285,7 +285,7 @@ function ShortcutOption({ category, position, selectedCount, onToggle }: Shortcu
       variant="card"
       checked={selected}
       disabled={(!selected && full) || lastOne}
-      label={[category.emoji, category.label_en].filter(Boolean).join('  ')}
+      label={category.label_en}
       description={description}
       onCheckedChange={onToggle}
     />

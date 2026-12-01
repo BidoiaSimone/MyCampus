@@ -30,7 +30,7 @@ export default function BuildingScreen() {
             renderItem={(place) => (
               <OptionCard
                 title={place.name}
-                emoji={place.category.emoji}
+                icon={place.category.icon}
                 subtitle={[place.category.label_en, place.room_code, formatFloor(place.floor)]
                   .filter(Boolean)
                   .join(' · ')}
