@@ -2,11 +2,26 @@ import { supabase } from '@/lib/supabase';
 
 import type {
   Building,
+  BuildingHit,
   BuildingWithPlaces,
   Category,
-  Place,
+  PlaceInBuilding,
   PlaceWithRelations,
 } from './types';
+
+/** Il bucket di Storage con le foto degli edifici (vedi la migrazione building_photos). */
+const BUILDING_PHOTOS_BUCKET = 'building-photos';
+
+/** L'indirizzo pubblico della foto di un edificio; `null` se non ne ha una. */
+function buildingPhotoUrl(path: string | null): string | null {
+  return path ? supabase.storage.from(BUILDING_PHOTOS_BUCKET).getPublicUrl(path).data.publicUrl : null;
+}
+
+/**
+ * Al passo 3, al posto dell'id di un edificio: "va bene qualunque edificio", mostra tutti i
+ * luoghi della categoria (il link "Show all" del passo 2).
+ */
+export const ALL_BUILDINGS = 'all';
 
 /** Passo 1 della ricerca guidata: cosa ti serve? */
 export async function fetchCategories(): Promise<Category[]> {
@@ -28,28 +43,56 @@ export async function fetchCategory(categoryId: string): Promise<Category> {
   return data as Category;
 }
 
-/** Passo 2: gli edifici che hanno almeno un luogo di quella categoria. */
-export async function fetchBuildingsWithCategory(categoryId: string): Promise<Building[]> {
+/**
+ * Passo 2: gli edifici che hanno almeno un luogo di quella categoria, con quello che serve alle
+ * card: foto, colore e testo del pin, e il piano di ogni luogo (per "2 places · Ground floor").
+ */
+export async function fetchBuildingsWithCategory(categoryId: string): Promise<BuildingHit[]> {
   const { data, error } = await supabase
     .from('buildings')
-    .select('id, name, address, places!inner(category_id)')
+    .select(
+      'id, name, address, map_label, map_color_light, map_color_dark, photo_path, places!inner(category_id, floor)',
+    )
     .eq('places.category_id', categoryId)
     .order('name');
   if (error) throw error;
-  return (data ?? []).map(({ id, name, address }) => ({ id, name, address }));
+  type Row = Building & {
+    map_label: string | null;
+    map_color_light: string | null;
+    map_color_dark: string | null;
+    photo_path: string | null;
+    places: { floor: number | null }[];
+  };
+  return ((data ?? []) as unknown as Row[]).map((row) => ({
+    id: row.id,
+    name: row.name,
+    address: row.address,
+    label: row.map_label,
+    colorLight: row.map_color_light,
+    colorDark: row.map_color_dark,
+    photoUrl: buildingPhotoUrl(row.photo_path),
+    floors: row.places.map((place) => place.floor),
+  }));
 }
 
-/** Passo 3: i luoghi di quella categoria nell'edificio scelto. */
-export async function fetchPlaces(categoryId: string, buildingId: string): Promise<Place[]> {
-  const { data, error } = await supabase
+/**
+ * Passo 3: i luoghi di quella categoria nell'edificio scelto, con il nome dell'edificio.
+ * `buildingId` `null`: in tutti gli edifici.
+ */
+export async function fetchPlaces(
+  categoryId: string,
+  buildingId: string | null,
+): Promise<PlaceInBuilding[]> {
+  let query = supabase
     .from('places')
-    .select('id, category_id, building_id, name, room_code, floor, description')
-    .eq('category_id', categoryId)
-    .eq('building_id', buildingId)
-    .order('floor')
-    .order('name');
+    .select(
+      'id, category_id, building_id, name, room_code, floor, description, building:buildings(id, name)',
+    )
+    .eq('category_id', categoryId);
+  if (buildingId) query = query.eq('building_id', buildingId);
+  const { data, error } = await query.order('floor').order('name');
   if (error) throw error;
-  return data as Place[];
+  return data as unknown as PlaceInBuilding[];
 }
 
 /** Scheda di un luogo, con edificio e categoria. */
@@ -64,9 +107,6 @@ export async function fetchPlace(placeId: string): Promise<PlaceWithRelations> {
   if (error) throw error;
   return data as unknown as PlaceWithRelations;
 }
-
-/** Il bucket di Storage con le foto degli edifici (vedi la migrazione building_photos). */
-const BUILDING_PHOTOS_BUCKET = 'building-photos';
 
 /** Un edificio con tutti i suoi luoghi (dal pin della mappa), dal piano più basso. */
 export async function fetchBuildingWithPlaces(buildingId: string): Promise<BuildingWithPlaces> {
@@ -83,8 +123,5 @@ export async function fetchBuildingWithPlaces(buildingId: string): Promise<Build
   const { photo_path, ...building } = data as unknown as Omit<BuildingWithPlaces, 'photoUrl'> & {
     photo_path: string | null;
   };
-  const photoUrl = photo_path
-    ? supabase.storage.from(BUILDING_PHOTOS_BUCKET).getPublicUrl(photo_path).data.publicUrl
-    : null;
-  return { ...building, photoUrl };
+  return { ...building, photoUrl: buildingPhotoUrl(photo_path) };
 }

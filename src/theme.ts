@@ -30,9 +30,9 @@ export const Colors = {
     tonal: '#EEEDF8',
     searchFill: '#FFF3CC',
     searchIcon: '#8A5A00', // ambra scuro: il giallo pieno sul giallo chiaro non si vedrebbe
-    // Avatar con le iniziali nell'intestazione della home.
-    avatar: '#1E1B4B',
-    onAvatar: '#FFC93C',
+    // Avatar con le iniziali nell'intestazione della home: giallo con le iniziali indaco.
+    avatar: '#FFC93C',
+    onAvatar: '#3730A3',
     // Logo: l'icona dell'app è indaco in entrambi i temi; il marchio da solo cambia colore.
     brand: '#3730A3',
     onBrand: '#FFFFFF',
@@ -48,6 +48,17 @@ export const Colors = {
     dangerFill: '#B42318',
     onDangerFill: '#FFFFFF',
     dangerSoft: '#FEF3F2',
+    // Ricerca guidata: il blocco indaco in alto con il titolo giallo, il fondo che gli sale
+    // sopra, le card bianche e il campo violaceo in basso per filtrare i servizi.
+    searchHero: '#3730A3',
+    onSearchHero: '#FFFFFF',
+    searchHeroTitle: '#FFC93C',
+    searchHeroMuted: '#E0E0FA',
+    searchSheet: '#F4F4FB',
+    searchCard: '#FFFFFF',
+    filterFill: '#DEDBF7',
+    filterIcon: '#3730A3',
+    filterPlaceholder: '#4B4594',
   },
   dark: {
     primary: '#A5B4FC',
@@ -67,8 +78,8 @@ export const Colors = {
     tonal: '#24233F',
     searchFill: '#3A3119',
     searchIcon: '#FFC93C',
-    avatar: '#A5B4FC',
-    onAvatar: '#1E1B4B',
+    avatar: '#FFC93C',
+    onAvatar: '#3730A3',
     brand: '#3730A3',
     onBrand: '#FFFFFF',
     logoMark: '#FFFFFF',
@@ -81,6 +92,15 @@ export const Colors = {
     dangerFill: '#B42318',
     onDangerFill: '#FFFFFF',
     dangerSoft: '#3A1A17',
+    searchHero: '#2A2775',
+    onSearchHero: '#FFFFFF',
+    searchHeroTitle: '#FFC93C',
+    searchHeroMuted: '#C9C8EE',
+    searchSheet: '#0F0E1F',
+    searchCard: '#1C1B33',
+    filterFill: '#2E2B5C',
+    filterIcon: '#A5B4FC',
+    filterPlaceholder: '#B4B4CC',
   },
 } as const;
 
