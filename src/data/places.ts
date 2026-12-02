@@ -65,17 +65,26 @@ export async function fetchPlace(placeId: string): Promise<PlaceWithRelations> {
   return data as unknown as PlaceWithRelations;
 }
 
+/** Il bucket di Storage con le foto degli edifici (vedi la migrazione building_photos). */
+const BUILDING_PHOTOS_BUCKET = 'building-photos';
+
 /** Un edificio con tutti i suoi luoghi (dal pin della mappa), dal piano più basso. */
 export async function fetchBuildingWithPlaces(buildingId: string): Promise<BuildingWithPlaces> {
   const { data, error } = await supabase
     .from('buildings')
     .select(
-      'id, name, address, places(id, category_id, building_id, name, room_code, floor, description, category:categories(id, label_en, icon))',
+      'id, name, address, photo_path, places(id, category_id, building_id, name, room_code, floor, description, category:categories(id, label_en, icon))',
     )
     .eq('id', buildingId)
     .order('floor', { referencedTable: 'places', nullsFirst: true })
     .order('name', { referencedTable: 'places' })
     .single();
   if (error) throw error;
-  return data as unknown as BuildingWithPlaces;
+  const { photo_path, ...building } = data as unknown as Omit<BuildingWithPlaces, 'photoUrl'> & {
+    photo_path: string | null;
+  };
+  const photoUrl = photo_path
+    ? supabase.storage.from(BUILDING_PHOTOS_BUCKET).getPublicUrl(photo_path).data.publicUrl
+    : null;
+  return { ...building, photoUrl };
 }

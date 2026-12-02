@@ -2,13 +2,14 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Stack } from 'expo-router/stack';
 
 import { AsyncView } from '@/components/async-view';
+import { BuildingPhoto } from '@/components/building-photo';
 import { OptionCard } from '@/components/option-card';
 import { OptionList } from '@/components/option-list';
 import { fetchBuildingWithPlaces } from '@/data/places';
 import { useAsync } from '@/hooks/use-async';
 import { formatFloor } from '@/utils/format-floor';
 
-/** Un edificio (dal suo pin sulla mappa) con tutti i suoi luoghi, dal piano più basso. */
+/** Un edificio (dal suo pin sulla mappa): la sua foto (o "No image yet") e tutti i suoi luoghi dal piano più basso. */
 export default function BuildingScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const building = useAsync(() => fetchBuildingWithPlaces(id), [id]);
@@ -19,6 +20,7 @@ export default function BuildingScreen() {
       <AsyncView {...building}>
         {(data) => (
           <OptionList
+            media={<BuildingPhoto uri={data.photoUrl} name={data.name} />}
             heading={data.name}
             hint={
               data.places.length === 0
