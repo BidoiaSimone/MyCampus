@@ -86,5 +86,7 @@ export type PlaceWithCategory = Place & {
 };
 
 export type BuildingWithPlaces = Building & {
+  /** URL pubblico della foto dell'edificio; `null` se non ce l'ha ancora. */
+  photoUrl: string | null;
   places: PlaceWithCategory[];
 };

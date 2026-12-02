@@ -5,6 +5,8 @@ import { useTheme } from '@/hooks/use-theme';
 import { FontSize, Fonts, Spacing } from '@/theme';
 
 type OptionListProps<T> = {
+  /** Qualcosa da mostrare sopra il titolo, ad esempio la foto di un edificio. */
+  media?: ReactNode;
   heading: string;
   hint?: string;
   items: T[];
@@ -13,7 +15,7 @@ type OptionListProps<T> = {
 };
 
 /** Schermata tipo della ricerca guidata: una domanda e una lista di scelte. */
-export function OptionList<T>({ heading, hint, items, keyOf, renderItem }: OptionListProps<T>) {
+export function OptionList<T>({ media, heading, hint, items, keyOf, renderItem }: OptionListProps<T>) {
   const theme = useTheme();
 
   return (
@@ -26,6 +28,7 @@ export function OptionList<T>({ heading, hint, items, keyOf, renderItem }: Optio
       ItemSeparatorComponent={() => <View style={styles.separator} />}
       ListHeaderComponent={
         <View style={styles.header}>
+          {media ? <View style={styles.media}>{media}</View> : null}
           <Text style={[styles.heading, { color: theme.text }]}>{heading}</Text>
           {hint ? <Text style={[styles.hint, { color: theme.textSecondary }]}>{hint}</Text> : null}
         </View>
@@ -42,6 +45,9 @@ const styles = StyleSheet.create({
   header: {
     gap: Spacing.xs,
     marginBottom: Spacing.md,
+  },
+  media: {
+    marginBottom: Spacing.sm,
   },
   heading: {
     fontSize: FontSize.hero,
