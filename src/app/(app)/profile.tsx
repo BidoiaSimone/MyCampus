@@ -1,6 +1,5 @@
 import { Stack } from 'expo-router/stack';
 import { Button } from 'panelui-native/components/button';
-import { Checkbox } from 'panelui-native/components/checkbox';
 import { Input } from 'panelui-native/components/input';
 import { RadioGroup } from 'panelui-native/components/radio-group';
 import { Skeleton } from 'panelui-native/components/skeleton';
@@ -12,20 +11,17 @@ import { AsyncView } from '@/components/async-view';
 import { InlineError } from '@/components/inline-error';
 import { signOut } from '@/data/auth';
 import { fetchCampuses } from '@/data/campuses';
-import { fetchCategories } from '@/data/places';
-import type { Category, Profile, UserRole } from '@/data/types';
+import type { Profile, UserRole } from '@/data/types';
 import { useAsync } from '@/hooks/use-async';
-import { useHomeShortcuts } from '@/hooks/use-home-shortcuts';
 import { useProfile } from '@/hooks/use-profile';
 import { useSession } from '@/hooks/use-session';
 import { Spacing } from '@/theme';
 import { authErrorMessage } from '@/utils/auth-errors';
 import { MAX_NAME_LENGTH, normalizeName, validateName } from '@/utils/auth-validation';
-import { MAX_SHORTCUTS } from '@/utils/shortcuts';
 
 const SAVE_ERROR = 'Couldn’t save. Check your connection and try again.';
 
-/** Profilo: i dati dell'account (nome modificabile), il campus, le scorciatoie della home, l'uscita. */
+/** Profilo: i dati dell'account (nome modificabile), il campus, l'uscita. */
 export default function ProfileScreen() {
   const { status, profile, error, retry } = useProfile();
 
@@ -41,7 +37,6 @@ export default function ProfileScreen() {
             contentContainerStyle={styles.content}>
             <AccountSection profile={data} />
             <CampusSection campusId={data.campus_id} />
-            <ShortcutsSection />
             <SignOutSection />
           </ScrollView>
         )}
@@ -50,13 +45,10 @@ export default function ProfileScreen() {
   );
 }
 
-function SectionHeader({ title, description, aside }: { title: string; description?: string; aside?: ReactNode }) {
+function SectionHeader({ title, description }: { title: string; description?: string }) {
   return (
     <View className="gap-1">
-      <View className="flex-row items-baseline justify-between gap-3">
-        <Typography type="h4">{title}</Typography>
-        {aside}
-      </View>
+      <Typography type="h4">{title}</Typography>
       {description ? (
         <Typography type="body-sm" className="text-muted-foreground">
           {description}
@@ -213,82 +205,6 @@ function CampusSection({ campusId }: { campusId: string | null }) {
         </Typography>
       ) : null}
     </View>
-  );
-}
-
-/** Le scorciatoie della home (salvate sul telefono, vedi use-home-shortcuts). */
-function ShortcutsSection() {
-  const categories = useAsync(fetchCategories, []);
-  const { ids, toggle, reset } = useHomeShortcuts();
-
-  let body: ReactNode;
-  if (categories.status === 'loading') {
-    body = <Skeleton className="h-40 rounded-2xl" label="Loading the shortcuts" />;
-  } else if (categories.status === 'error') {
-    body = <InlineError message="Couldn’t load the shortcuts." onRetry={categories.retry} />;
-  } else {
-    body = (
-      <>
-        <View className="gap-2">
-          {categories.data.map((category) => (
-            <ShortcutOption
-              key={category.id}
-              category={category}
-              position={ids.indexOf(category.id)}
-              selectedCount={ids.length}
-              onToggle={() => toggle(category.id)}
-            />
-          ))}
-        </View>
-        <Button variant="ghost" onPress={reset}>
-          Restore defaults
-        </Button>
-      </>
-    );
-  }
-
-  return (
-    <View className="gap-3">
-      <SectionHeader
-        title="Home shortcuts"
-        description={`Pick the ${MAX_SHORTCUTS} things you look for most. They show up on the home in the order you pick them.`}
-        aside={
-          <Typography type="small" className="text-muted-foreground">
-            {ids.length} of {MAX_SHORTCUTS}
-          </Typography>
-        }
-      />
-      {body}
-    </View>
-  );
-}
-
-type ShortcutOptionProps = {
-  category: Category;
-  /** Posizione nella home, -1 se non è una scorciatoia. */
-  position: number;
-  selectedCount: number;
-  onToggle: () => void;
-};
-
-function ShortcutOption({ category, position, selectedCount, onToggle }: ShortcutOptionProps) {
-  const selected = position >= 0;
-  const full = selectedCount >= MAX_SHORTCUTS;
-  const lastOne = selected && selectedCount === 1;
-
-  let description: string | undefined;
-  if (selected) description = `Shortcut ${position + 1}`;
-  else if (full) description = 'Remove one to add this';
-
-  return (
-    <Checkbox
-      variant="card"
-      checked={selected}
-      disabled={(!selected && full) || lastOne}
-      label={category.label_en}
-      description={description}
-      onCheckedChange={onToggle}
-    />
   );
 }
 

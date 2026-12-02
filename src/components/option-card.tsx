@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { CategoryIcon } from '@/components/category-icon';
 import { useTheme } from '@/hooks/use-theme';
-import { FontSize, Radius, Spacing } from '@/theme';
+import { FontSize, Fonts, Radius, Spacing } from '@/theme';
 
 type OptionCardProps = {
   title: string;
@@ -66,13 +66,14 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: FontSize.body,
-    fontWeight: '600',
+    fontFamily: Fonts.semibold,
   },
   subtitle: {
     fontSize: FontSize.small,
+    fontFamily: Fonts.regular,
   },
   chevron: {
     fontSize: FontSize.title,
-    fontWeight: '600',
+    fontFamily: Fonts.semibold,
   },
 });

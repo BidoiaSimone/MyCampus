@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
 
 import { useTheme } from '@/hooks/use-theme';
-import { FontSize, Spacing } from '@/theme';
+import { FontSize, Fonts, Spacing } from '@/theme';
 
 type OptionListProps<T> = {
   heading: string;
@@ -45,10 +45,11 @@ const styles = StyleSheet.create({
   },
   heading: {
     fontSize: FontSize.hero,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
   },
   hint: {
     fontSize: FontSize.body,
+    fontFamily: Fonts.regular,
   },
   separator: {
     height: Spacing.sm,
