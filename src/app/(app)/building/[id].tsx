@@ -9,7 +9,7 @@ import { fetchBuildingWithPlaces } from '@/data/places';
 import { useAsync } from '@/hooks/use-async';
 import { formatFloor } from '@/utils/format-floor';
 
-/** Un edificio (dal suo pin sulla mappa): la sua foto, se c'è, e tutti i suoi luoghi dal piano più basso. */
+/** Un edificio (dal suo pin sulla mappa): la sua foto (o "No image yet") e tutti i suoi luoghi dal piano più basso. */
 export default function BuildingScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const building = useAsync(() => fetchBuildingWithPlaces(id), [id]);
@@ -20,7 +20,7 @@ export default function BuildingScreen() {
       <AsyncView {...building}>
         {(data) => (
           <OptionList
-            media={data.photoUrl ? <BuildingPhoto uri={data.photoUrl} name={data.name} /> : undefined}
+            media={<BuildingPhoto uri={data.photoUrl} name={data.name} />}
             heading={data.name}
             hint={
               data.places.length === 0

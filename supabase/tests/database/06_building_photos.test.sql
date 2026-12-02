@@ -2,7 +2,7 @@
 -- Si esegue con: bun run db:test (ogni file gira in una transazione annullata alla fine).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(7);
+select plan(8);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-000000000031', 'foto.studente@test.it'),
@@ -14,6 +14,11 @@ select results_eq(
   $$ select public, file_size_limit from storage.buckets where id = 'building-photos' $$,
   $$ values (true, 5242880::bigint) $$,
   'il bucket delle foto degli edifici esiste, è pubblico e accetta fino a 5 MB');
+
+select results_eq(
+  $$ select id from public.buildings where campus_id = 'scientifico' and photo_path is null order by id $$,
+  $$ values ('epsilon'), ('eta') $$,
+  'tutti gli edifici del campus scientifico hanno la foto, tranne Epsilon ed Eta');
 
 -- Come studente: vede la foto, non la cambia e non carica file.
 set local role authenticated;

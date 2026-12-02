@@ -104,6 +104,7 @@ supabase/
   migrations/               schema del database, versionato
   seed.sql                  dati di esempio per lo sviluppo
   storage/campus-maps/      le piante dei campus, caricate nel bucket campus-maps
+  storage/building-photos/  le foto degli edifici, caricate nel bucket building-photos
   tests/database/           test del database: permessi e regole (pgTAP)
 docs/adr/                   decisioni architetturali
 assets/fonts/               Sora, il font dell'app e del logo (licenza OFL)
@@ -168,7 +169,14 @@ Ogni edificio può avere una foto (l'ingresso o la facciata), mostrata in cima a
 update public.buildings set photo_path = 'gamma/ingresso.jpg' where id = 'gamma';
 ```
 
-Senza `photo_path` la schermata dell'edificio resta com'era.
+Senza `photo_path` (o se la foto non si carica) l'app mostra un riquadro "No image yet".
+
+Le foto del campus scientifico stanno in `supabase/storage/building-photos/<id edificio>/facciata.jpg` e i loro percorsi arrivano dalla migrazione `20261202180000_scientifico_building_photos.sql`. Si caricano nello Storage come le piante:
+
+```bash
+bunx supabase seed buckets            # in locale
+bunx supabase seed buckets --linked   # nel progetto in cloud
+```
 
 ## Come lavoriamo
 
