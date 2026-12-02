@@ -4,14 +4,22 @@ import { Stack } from 'expo-router/stack';
 import { AsyncView } from '@/components/async-view';
 import { OptionCard } from '@/components/option-card';
 import { OptionList } from '@/components/option-list';
-import { fetchPlaces } from '@/data/places';
+import { ALL_BUILDINGS, fetchPlaces } from '@/data/places';
 import { useAsync } from '@/hooks/use-async';
 import { formatFloor } from '@/utils/format-floor';
 
-/** Ricerca guidata, passo 3: quale luogo? */
+/**
+ * Ricerca guidata, passo 3: quale luogo?
+ * Con `building` = `ALL_BUILDINGS` ("Show all" al passo 2) mostra i luoghi di tutti gli edifici,
+ * con il nome dell'edificio sotto ognuno.
+ */
 export default function PlacesScreen() {
   const { category, building } = useLocalSearchParams<{ category: string; building: string }>();
-  const places = useAsync(() => fetchPlaces(category, building), [category, building]);
+  const all = building === ALL_BUILDINGS;
+  const places = useAsync(
+    () => fetchPlaces(category, all ? null : building),
+    [category, building],
+  );
 
   return (
     <>
@@ -19,16 +27,18 @@ export default function PlacesScreen() {
       <AsyncView
         {...places}
         isEmpty={(items) => items.length === 0}
-        emptyMessage="No places found in this building.">
+        emptyMessage={all ? 'No places found.' : 'No places found in this building.'}>
         {(items) => (
           <OptionList
-            heading="Here's what we found"
+            heading={all ? 'All the places' : "Here's what we found"}
             items={items}
             keyOf={(place) => place.id}
             renderItem={(place) => (
               <OptionCard
                 title={place.name}
-                subtitle={[place.room_code, formatFloor(place.floor)].filter(Boolean).join(' · ')}
+                subtitle={[all ? place.building.name : null, place.room_code, formatFloor(place.floor)]
+                  .filter(Boolean)
+                  .join(' · ')}
                 onPress={() => router.push({ pathname: '/place/[id]', params: { id: place.id } })}
               />
             )}

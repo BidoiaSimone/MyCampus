@@ -50,6 +50,24 @@ export type Place = {
   description: string | null;
 };
 
+/** Un luogo con il nome del suo edificio (passo 3 della ricerca, anche con tutti gli edifici). */
+export type PlaceInBuilding = Place & {
+  building: Pick<Building, 'id' | 'name'>;
+};
+
+/** Un edificio nel passo 2 della ricerca guidata, con i piani dei luoghi di quella categoria. */
+export type BuildingHit = Building & {
+  /** Il testo corto del pin sulla mappa, es. 'GAMMA'. */
+  label: string | null;
+  /** Colore del nome sul pin, tema chiaro e scuro; `null` = colore del testo normale. */
+  colorLight: string | null;
+  colorDark: string | null;
+  /** `null`: l'edificio non ha ancora una foto. */
+  photoUrl: string | null;
+  /** Un elemento per ogni luogo della categoria: il suo piano (`null` = all'aperto). */
+  floors: (number | null)[];
+};
+
 export type PlaceWithRelations = Place & {
   building: Pick<Building, 'id' | 'name'>;
   category: Pick<Category, 'id' | 'label_en' | 'icon'>;

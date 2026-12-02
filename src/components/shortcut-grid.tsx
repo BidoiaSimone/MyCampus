@@ -6,28 +6,35 @@ import { View } from 'react-native';
 import { CategoryIcon } from '@/components/category-icon';
 import type { Category } from '@/data/types';
 import { useTheme } from '@/hooks/use-theme';
+import { rowsOf } from '@/utils/rows-of';
 
 type ShortcutGridProps = {
   /** `undefined` mentre le categorie si caricano. */
   categories: Category[] | undefined;
   onPress: (category: Category) => void;
+  /**
+   * `tonal`: bottoni indaco tenue (home). `accent`: gialli e un po' più alti, le "Most asked"
+   * della ricerca guidata.
+   */
+  tone?: 'tonal' | 'accent';
+  accessibilityHint?: string;
 };
 
 const COLUMNS = 2;
 
-/** Divide la lista in righe da `size` elementi. */
-function rowsOf<T>(items: readonly T[], size: number): T[][] {
-  const rows: T[][] = [];
-  for (let i = 0; i < items.length; i += size) rows.push(items.slice(i, i + size));
-  return rows;
-}
-
 /**
- * Le scorciatoie della home: bottoni tonali in griglia 2×2, ognuno apre la ricerca guidata
- * già sulla sua categoria.
+ * Le quattro scorciatoie: bottoni in griglia 2×2, ognuno apre la ricerca guidata già sulla sua
+ * categoria. Nella home sono tonali, in cima alla ricerca sono gialle.
  */
-export function ShortcutGrid({ categories, onPress }: ShortcutGridProps) {
+export function ShortcutGrid({
+  categories,
+  onPress,
+  tone = 'tonal',
+  accessibilityHint = 'Opens the guided search on this',
+}: ShortcutGridProps) {
   const theme = useTheme();
+  const accent = tone === 'accent';
+  const height = accent ? 'h-14' : 'h-12';
 
   if (!categories) {
     return (
@@ -35,7 +42,7 @@ export function ShortcutGrid({ categories, onPress }: ShortcutGridProps) {
         {[0, 1].map((row) => (
           <View key={row} className="flex-row gap-2">
             {[0, 1].map((cell) => (
-              <Skeleton key={cell} className="h-12 flex-1 rounded-2xl" />
+              <Skeleton key={cell} className={`${height} flex-1 rounded-2xl`} />
             ))}
           </View>
         ))}
@@ -52,12 +59,22 @@ export function ShortcutGrid({ categories, onPress }: ShortcutGridProps) {
               key={category.id}
               accessibilityRole="button"
               accessibilityLabel={category.label_en}
-              accessibilityHint="Opens the guided search on this"
+              accessibilityHint={accessibilityHint}
               pressScale={0.97}
               onPress={() => onPress(category)}
-              className="h-12 flex-1 flex-row items-center gap-2.5 rounded-2xl bg-tonal px-3">
-              <CategoryIcon name={category.icon} color={theme.primary} size={20} />
-              <Typography type="small" numberOfLines={1} className="shrink">
+              className={`${height} flex-1 flex-row items-center gap-2.5 rounded-2xl px-3 ${
+                accent ? 'bg-sunflower' : 'bg-tonal'
+              }`}>
+              <CategoryIcon
+                name={category.icon}
+                color={accent ? theme.onAccent : theme.primary}
+                size={20}
+              />
+              <Typography
+                type="small"
+                weight={accent ? 'semibold' : undefined}
+                numberOfLines={1}
+                className={accent ? 'shrink text-sunflower-foreground' : 'shrink'}>
                 {category.label_en}
               </Typography>
             </AnimatedPressable>
