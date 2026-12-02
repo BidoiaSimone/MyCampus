@@ -1,10 +1,11 @@
-import { GridItem } from 'panelui-native/components/grid-item';
 import { Skeleton } from 'panelui-native/components/skeleton';
+import { Typography } from 'panelui-native/components/typography';
+import { AnimatedPressable } from 'panelui-native/primitives/animated-pressable';
+import { View } from 'react-native';
 
 import { CategoryIcon } from '@/components/category-icon';
 import type { Category } from '@/data/types';
 import { useTheme } from '@/hooks/use-theme';
-import { MAX_SHORTCUTS } from '@/utils/shortcuts';
 
 type ShortcutGridProps = {
   /** `undefined` mentre le categorie si caricano. */
@@ -12,40 +13,59 @@ type ShortcutGridProps = {
   onPress: (category: Category) => void;
 };
 
-const COLUMNS = MAX_SHORTCUTS;
+const COLUMNS = 2;
 
-/** Le scorciatoie della home: una riga di riquadri, ognuno apre la ricerca guidata già sulla sua categoria. */
+/** Divide la lista in righe da `size` elementi. */
+function rowsOf<T>(items: readonly T[], size: number): T[][] {
+  const rows: T[][] = [];
+  for (let i = 0; i < items.length; i += size) rows.push(items.slice(i, i + size));
+  return rows;
+}
+
+/**
+ * Le scorciatoie della home: bottoni tonali in griglia 2×2, ognuno apre la ricerca guidata
+ * già sulla sua categoria.
+ */
 export function ShortcutGrid({ categories, onPress }: ShortcutGridProps) {
   const theme = useTheme();
 
   if (!categories) {
     return (
-      <GridItem.Group columns={COLUMNS} gap={8} aspect={0.85} size="sm">
-        {Array.from({ length: COLUMNS }, (_, index) => (
-          <GridItem key={index} variant="plain">
-            <Skeleton className="h-full w-full rounded-2xl" />
-          </GridItem>
+      <View className="gap-2">
+        {[0, 1].map((row) => (
+          <View key={row} className="flex-row gap-2">
+            {[0, 1].map((cell) => (
+              <Skeleton key={cell} className="h-12 flex-1 rounded-2xl" />
+            ))}
+          </View>
         ))}
-      </GridItem.Group>
+      </View>
     );
   }
 
   return (
-    <GridItem.Group columns={COLUMNS} gap={8} aspect={0.85} size="sm">
-      {categories.map((category) => (
-        <GridItem
-          key={category.id}
-          accessibilityLabel={category.label_en}
-          className="items-center px-1 pt-3"
-          onPress={() => onPress(category)}>
-          <GridItem.Media className="h-10 w-10 rounded-xl bg-sunflower">
-            <CategoryIcon name={category.icon} color={theme.onAccent} />
-          </GridItem.Media>
-          <GridItem.Title numberOfLines={2} className="text-center leading-tight">
-            {category.label_en}
-          </GridItem.Title>
-        </GridItem>
+    <View className="gap-2">
+      {rowsOf(categories, COLUMNS).map((row, index) => (
+        <View key={index} className="flex-row gap-2">
+          {row.map((category) => (
+            <AnimatedPressable
+              key={category.id}
+              accessibilityRole="button"
+              accessibilityLabel={category.label_en}
+              accessibilityHint="Opens the guided search on this"
+              pressScale={0.97}
+              onPress={() => onPress(category)}
+              className="h-12 flex-1 flex-row items-center gap-2.5 rounded-2xl bg-tonal px-3">
+              <CategoryIcon name={category.icon} color={theme.primary} size={20} />
+              <Typography type="small" numberOfLines={1} className="shrink">
+                {category.label_en}
+              </Typography>
+            </AnimatedPressable>
+          ))}
+          {/* Riga incompleta: uno spazio vuoto tiene il bottone largo metà, come gli altri. */}
+          {row.length < COLUMNS ? <View className="flex-1" /> : null}
+        </View>
       ))}
-    </GridItem.Group>
+    </View>
   );
 }

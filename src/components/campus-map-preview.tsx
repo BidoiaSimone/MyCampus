@@ -11,6 +11,7 @@ import { MapCanvas } from '@/components/map-canvas';
 import { fetchCampusMap } from '@/data/campus-map';
 import { useAsync } from '@/hooks/use-async';
 import { useTheme } from '@/hooks/use-theme';
+import { Fonts } from '@/theme';
 import { pinsCenter } from '@/utils/campus-map';
 import { coverSize, offsetForFocus, type Size } from '@/utils/map-layout';
 
@@ -98,6 +99,6 @@ const styles = StyleSheet.create({
   },
   chipText: {
     fontSize: 13,
-    fontWeight: '600',
+    fontFamily: Fonts.semibold,
   },
 });

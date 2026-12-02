@@ -16,6 +16,21 @@
   /* Giallo girasole: uno sfondo o un accento, mai il colore di un testo su sfondo chiaro. */
   --color-sunflower: unset;
   --color-sunflower-foreground: unset;
+  /* Giallo tenue della barra di ricerca in basso nella home, con il suo testo. */
+  --color-sunflower-soft: unset;
+  --color-sunflower-soft-foreground: unset;
+  /* Fondo dei bottoni tonali della home. */
+  --color-tonal: unset;
+
+  /*
+   * Sora per tutto il testo. PanelUI trasforma le classi font-normal…font-bold in famiglie
+   * quando queste variabili esistono (vedi panelui-native/theme.css). Stessi nomi di `Fonts`
+   * in src/theme.ts; i file sono caricati in src/app/_layout.tsx.
+   */
+  --font-normal: Sora_400Regular;
+  --font-medium: Sora_500Medium;
+  --font-semibold: Sora_600SemiBold;
+  --font-bold: Sora_700Bold;
 }
 
 @layer theme {
@@ -57,6 +72,9 @@
 
       --color-sunflower: #ffc93c;
       --color-sunflower-foreground: #1e1b4b;
+      --color-sunflower-soft: #fff3cc;
+      --color-sunflower-soft-foreground: #1e1b4b;
+      --color-tonal: #eeedf8;
     }
 
     @variant dark {
@@ -95,6 +113,9 @@
 
       --color-sunflower: #ffc93c;
       --color-sunflower-foreground: #1e1b4b;
+      --color-sunflower-soft: #3a3119;
+      --color-sunflower-soft-foreground: #ffffff;
+      --color-tonal: #24233f;
     }
   }
 }

@@ -1,38 +1,48 @@
-import { router } from 'expo-router';
-import { Stack } from 'expo-router/stack';
-import { Button } from 'panelui-native/components/button';
-import { Typography } from 'panelui-native/components/typography';
-import { View } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
+import { setStatusBarStyle } from 'expo-status-bar';
+import { useCallback } from 'react';
+import { useColorScheme, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AsyncView } from '@/components/async-view';
 import { CampusMapPreview } from '@/components/campus-map-preview';
+import { HomeHeader } from '@/components/home-header';
 import { InlineError } from '@/components/inline-error';
 import { NoCampus } from '@/components/no-campus';
-import { ProfileButton } from '@/components/profile-button';
 import { SearchLauncher } from '@/components/search-launcher';
 import { ShortcutGrid } from '@/components/shortcut-grid';
+import { fetchCampuses } from '@/data/campuses';
 import { fetchCategories } from '@/data/places';
 import { useAsync } from '@/hooks/use-async';
-import { useHomeShortcuts } from '@/hooks/use-home-shortcuts';
 import { useProfile } from '@/hooks/use-profile';
-import { pickShortcutCategories } from '@/utils/shortcuts';
+import { HOME_SHORTCUTS, pickShortcutCategories } from '@/utils/shortcuts';
 
 /**
- * Home: ricerca guidata, le scorciatoie scelte dal profilo, la mappa del campus (piccola: è un
- * pulsante che apre quella grande).
+ * Home, tutta in una schermata senza scorrere: in alto icona dell'app, campus e profilo; al
+ * centro la mappa (è un pulsante che apre quella grande); in basso, dove arriva il pollice,
+ * le quattro scorciatoie e la ricerca guidata.
  * Senza un campus scelto mostra solo l'invito a sceglierlo.
  */
 export default function HomeScreen() {
   const { status, profile, error, retry } = useProfile();
+  const campuses = useAsync(fetchCampuses, []);
+  useHomeStatusBar();
+
+  // undefined = ancora in caricamento (l'intestazione mostra un segnaposto).
+  let campusName: string | null | undefined;
+  if (status === 'error') campusName = 'MyCampus';
+  else if (profile && !profile.campus_id) campusName = null;
+  else if (profile && campuses.status !== 'loading') {
+    campusName = campuses.data?.find((campus) => campus.id === profile.campus_id)?.name ?? 'MyCampus';
+  }
 
   return (
-    <>
-      <Stack.Screen
-        options={{
-          title: 'MyCampus',
-          headerRight: () => <ProfileButton onPress={() => router.push('/profile')} />,
-        }}
+    <View className="flex-1 bg-background">
+      <HomeHeader
+        campusName={campusName}
+        displayName={profile?.display_name}
+        onCampusPress={() => router.push('/profile')}
+        onProfilePress={() => router.push('/profile')}
       />
       <AsyncView status={status} data={profile} error={error} retry={retry}>
         {(data) =>
@@ -43,48 +53,52 @@ export default function HomeScreen() {
           )
         }
       </AsyncView>
-    </>
+    </View>
+  );
+}
+
+/**
+ * La home non ha la barra indaco delle altre schermate: lo sfondo è chiaro, quindi nel tema
+ * chiaro l'ora e la batteria devono essere scure. Uscendo si torna al bianco delle altre.
+ */
+function useHomeStatusBar() {
+  const scheme = useColorScheme();
+  useFocusEffect(
+    useCallback(() => {
+      setStatusBarStyle(scheme === 'dark' ? 'light' : 'dark');
+      return () => setStatusBarStyle('light');
+    }, [scheme]),
   );
 }
 
 function CampusHome({ campusId }: { campusId: string }) {
   const insets = useSafeAreaInsets();
   const categories = useAsync(fetchCategories, []);
-  const { ids } = useHomeShortcuts();
 
-  const shortcuts = categories.data ? pickShortcutCategories(ids, categories.data) : undefined;
+  const shortcuts = categories.data
+    ? pickShortcutCategories(HOME_SHORTCUTS, categories.data)
+    : undefined;
 
   return (
-    <View className="flex-1 gap-5 px-4 pt-4" style={{ paddingBottom: insets.bottom + 16 }}>
-      <SearchLauncher onPress={() => router.push('/search')} />
+    <View className="flex-1 gap-3 px-3" style={{ paddingBottom: insets.bottom + 12 }}>
+      <CampusMapPreview
+        campusId={campusId}
+        onOpen={() => router.push('/map')}
+        className="flex-1 rounded-3xl"
+      />
 
-      <View className="gap-2">
-        <View className="flex-row items-center justify-between">
-          <Typography type="h6">Quick access</Typography>
-          <Button variant="ghost" size="xs" onPress={() => router.push('/profile')}>
-            Edit
-          </Button>
-        </View>
-        {categories.status === 'error' ? (
-          <InlineError message="Couldn’t load your shortcuts." onRetry={categories.retry} />
-        ) : (
-          <ShortcutGrid
-            categories={shortcuts}
-            onPress={(category) =>
-              router.push({ pathname: '/search/[category]', params: { category: category.id } })
-            }
-          />
-        )}
-      </View>
-
-      <View className="flex-1 gap-2">
-        <Typography type="h6">Campus map</Typography>
-        <CampusMapPreview
-          campusId={campusId}
-          onOpen={() => router.push('/map')}
-          className="flex-1 rounded-2xl border border-border"
+      {categories.status === 'error' ? (
+        <InlineError message="Couldn’t load the shortcuts." onRetry={categories.retry} />
+      ) : (
+        <ShortcutGrid
+          categories={shortcuts}
+          onPress={(category) =>
+            router.push({ pathname: '/search/[category]', params: { category: category.id } })
+          }
         />
-      </View>
+      )}
+
+      <SearchLauncher onPress={() => router.push('/search')} />
     </View>
   );
 }

@@ -4,7 +4,7 @@ La guida del campus pensata per chi arriva per la prima volta: dove si trova un'
 
 Il primo comportamento è una **ricerca guidata**: scegli cosa ti serve → scegli l'edificio → trovi il luogo.
 
-La **home** mostra, dall'alto: la barra di ricerca (che apre la ricerca guidata), le 4 scorciatoie scelte dal profilo e la mappa del campus scelto nel profilo, in piccolo: toccandola si apre la mappa grande, con i pin degli edifici.
+La **home** sta in una schermata sola, senza scorrere. In alto ci sono l'icona dell'app, il campus scelto nel profilo e l'avatar. Al centro c'è la mappa del campus: toccandola si apre la mappa grande, con i pin degli edifici. In basso, dove arriva il pollice, ci sono le 4 scorciatoie (aula, aula studio, microonde, bar) e la barra gialla che apre la ricerca guidata.
 
 ## Stack
 
@@ -84,10 +84,10 @@ src/
     (auth)/welcome.tsx      scelta: registrati / accedi
     (auth)/sign-in.tsx      accesso con email e password
     (auth)/sign-up.tsx      registrazione
-    (app)/index.tsx         home: ricerca, scorciatoie, mappa piccola (senza campus: invito a sceglierlo)
+    (app)/index.tsx         home: campus, mappa, scorciatoie e ricerca in basso (senza campus: invito a sceglierlo)
     (app)/map.tsx           mappa grande del campus: zoom, spostamento, pin degli edifici
     (app)/building/[id].tsx un edificio (dal suo pin) con tutti i suoi luoghi
-    (app)/profile.tsx       profilo: nome, email, ruolo, campus, scorciatoie, uscita
+    (app)/profile.tsx       profilo: nome, email, ruolo, campus, uscita
     (app)/search/index.tsx  ricerca guidata, passo 1: cosa ti serve?
     (app)/search/[category]/index.tsx      passo 2: quale edificio? (le scorciatoie partono da qui)
     (app)/search/[category]/[building].tsx passo 3: quale luogo?
@@ -96,8 +96,9 @@ src/
   data/                     query a Supabase e tipi
   hooks/                    hook riutilizzabili
   lib/supabase.ts           client Supabase
+  lib/fonts.ts              i file di Sora caricati all'avvio
   utils/                    funzioni pure (con i test accanto)
-  theme.ts                  colori, spaziature, font
+  theme.ts                  colori, spaziature, font (Sora)
   global.css                gli stessi colori per i componenti PanelUI (tenerli allineati)
 supabase/
   migrations/               schema del database, versionato
@@ -105,6 +106,7 @@ supabase/
   storage/campus-maps/      le piante dei campus, caricate nel bucket campus-maps
   tests/database/           test del database: permessi e regole (pgTAP)
 docs/adr/                   decisioni architetturali
+assets/fonts/               Sora, il font dell'app e del logo (licenza OFL)
 ```
 
 ## Modificare il database

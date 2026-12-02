@@ -26,6 +26,17 @@ export const Colors = {
     // Mappa del campus: il "vetro" dei pin quando il Liquid Glass non c'è (Android, iOS < 26).
     mapGlass: 'rgba(255,255,255,0.84)',
     mapShadow: '#000000',
+    // Home: i quattro bottoni tonali e la barra di ricerca gialla in basso.
+    tonal: '#EEEDF8',
+    searchFill: '#FFF3CC',
+    searchIcon: '#8A5A00', // ambra scuro: il giallo pieno sul giallo chiaro non si vedrebbe
+    // Avatar con le iniziali nell'intestazione della home.
+    avatar: '#1E1B4B',
+    onAvatar: '#FFC93C',
+    // Logo: l'icona dell'app è indaco in entrambi i temi; il marchio da solo cambia colore.
+    brand: '#3730A3',
+    onBrand: '#FFFFFF',
+    logoMark: '#3730A3',
   },
   dark: {
     primary: '#A5B4FC',
@@ -42,6 +53,14 @@ export const Colors = {
     onHeader: '#FFFFFF',
     mapGlass: 'rgba(52,52,56,0.84)',
     mapShadow: '#000000',
+    tonal: '#24233F',
+    searchFill: '#3A3119',
+    searchIcon: '#FFC93C',
+    avatar: '#A5B4FC',
+    onAvatar: '#1E1B4B',
+    brand: '#3730A3',
+    onBrand: '#FFFFFF',
+    logoMark: '#FFFFFF',
   },
 } as const;
 
@@ -58,6 +77,19 @@ export const Spacing = {
 export const Radius = {
   md: 12,
   lg: 16,
+} as const;
+
+/**
+ * Il font dell'app e del logo: Sora (Google Fonts, licenza OFL), file in assets/fonts.
+ * Ogni peso è una famiglia a sé: su React Native `fontWeight` da solo non sceglie il file giusto,
+ * quindi nei componenti si usa `fontFamily: Fonts.semibold` e non `fontWeight: '600'`.
+ * Gli stessi nomi sono in src/global.css (--font-normal…--font-bold) per le classi di PanelUI.
+ */
+export const Fonts = {
+  regular: 'Sora_400Regular',
+  medium: 'Sora_500Medium',
+  semibold: 'Sora_600SemiBold',
+  bold: 'Sora_700Bold',
 } as const;
 
 export const FontSize = {

@@ -3,6 +3,7 @@ import { StatusBar } from 'expo-status-bar';
 
 import { ProfileProvider } from '@/hooks/use-profile';
 import { useTheme } from '@/hooks/use-theme';
+import { Fonts } from '@/theme';
 
 /**
  * La guida del campus: raggiungibile solo dopo l'accesso (vedi src/app/_layout.tsx).
@@ -18,10 +19,13 @@ export default function AppLayout() {
         screenOptions={{
           headerStyle: { backgroundColor: theme.header },
           headerTintColor: theme.onHeader,
+          headerTitleStyle: { fontFamily: Fonts.semibold },
           headerBackButtonDisplayMode: 'minimal',
           contentStyle: { backgroundColor: theme.background },
-        }}
-      />
+        }}>
+        {/* La home disegna la sua intestazione (icona dell'app, campus, profilo). */}
+        <Stack.Screen name="index" options={{ headerShown: false }} />
+      </Stack>
     </ProfileProvider>
   );
 }

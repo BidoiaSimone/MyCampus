@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useTheme } from '@/hooks/use-theme';
-import { FontSize, Radius, Spacing } from '@/theme';
+import { FontSize, Fonts, Radius, Spacing } from '@/theme';
 
 type AsyncViewProps<T> = {
   status: 'loading' | 'success' | 'error';
@@ -71,6 +71,7 @@ const styles = StyleSheet.create({
   },
   message: {
     fontSize: FontSize.body,
+    fontFamily: Fonts.regular,
     textAlign: 'center',
   },
   button: {
@@ -80,6 +81,6 @@ const styles = StyleSheet.create({
   },
   buttonText: {
     fontSize: FontSize.body,
-    fontWeight: '600',
+    fontFamily: Fonts.semibold,
   },
 });

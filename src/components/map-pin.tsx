@@ -4,6 +4,7 @@ import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reani
 
 import { GlassSurface } from '@/components/glass-surface';
 import { useTheme } from '@/hooks/use-theme';
+import { Fonts } from '@/theme';
 
 /** Misure dei pin in punti: `md` sulla mappa grande, `sm` sull'anteprima della home. */
 const SIZES = {
@@ -131,7 +132,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 2 },
   },
   label: {
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
     includeFontPadding: false,
   },
   pointer: {

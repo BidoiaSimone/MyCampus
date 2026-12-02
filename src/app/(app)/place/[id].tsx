@@ -7,7 +7,7 @@ import { CategoryIcon } from '@/components/category-icon';
 import { fetchPlace } from '@/data/places';
 import { useAsync } from '@/hooks/use-async';
 import { useTheme } from '@/hooks/use-theme';
-import { FontSize, Radius, Spacing } from '@/theme';
+import { FontSize, Fonts, Radius, Spacing } from '@/theme';
 import { formatFloor } from '@/utils/format-floor';
 
 /** Scheda di un luogo. */
@@ -73,11 +73,11 @@ const styles = StyleSheet.create({
   },
   badgeText: {
     fontSize: FontSize.small,
-    fontWeight: '600',
+    fontFamily: Fonts.semibold,
   },
   title: {
     fontSize: FontSize.hero,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
   },
   box: {
     borderWidth: 1,
@@ -92,15 +92,17 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: FontSize.body,
+    fontFamily: Fonts.regular,
   },
   value: {
     fontSize: FontSize.body,
-    fontWeight: '600',
+    fontFamily: Fonts.semibold,
     flexShrink: 1,
     textAlign: 'right',
   },
   description: {
     fontSize: FontSize.body,
+    fontFamily: Fonts.regular,
     lineHeight: 24,
   },
 });
