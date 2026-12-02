@@ -13,7 +13,7 @@ type HomeHeaderProps = {
   /** Nome del campus scelto; `null` se non ce n'è uno, `undefined` mentre si carica. */
   campusName: string | null | undefined;
   displayName?: string | null;
-  /** Il campus si cambia dal profilo: toccare il nome porta lì. */
+  /** Toccando il nome si apre lo sheet per cambiare campus. */
   onCampusPress: () => void;
   onProfilePress: () => void;
 };
@@ -31,7 +31,7 @@ export function HomeHeader({ campusName, displayName, onCampusPress, onProfilePr
       <AnimatedPressable
         accessibilityRole="button"
         accessibilityLabel={campusName ? `Your campus: ${campusName}` : title}
-        accessibilityHint="Opens your profile, where you can change campus"
+        accessibilityHint="Opens the list of campuses"
         pressScale={0.98}
         disabled={campusName === undefined}
         onPress={onCampusPress}

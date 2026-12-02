@@ -17,7 +17,7 @@ export default function MapScreen() {
     return (
       <>
         <Stack.Screen options={{ title: 'Campus map' }} />
-        <NoCampus onChoose={() => router.replace('/profile')} />
+        <NoCampus onChoose={() => router.push('/change-campus')} />
       </>
     );
   }
