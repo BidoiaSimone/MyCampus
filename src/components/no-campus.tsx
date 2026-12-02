@@ -4,7 +4,7 @@ import { EmptyState } from 'panelui-native/components/empty-state';
 
 import { useTheme } from '@/hooks/use-theme';
 
-/** Home senza campus: chi non l'ha ancora scelto viene mandato a sceglierlo nel profilo. */
+/** Home (e mappa) senza campus: il pulsante apre lo sheet in cui sceglierlo. */
 export function NoCampus({ onChoose }: { onChoose: () => void }) {
   const theme = useTheme();
 

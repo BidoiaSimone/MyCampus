@@ -1,246 +1,94 @@
-import { Stack } from 'expo-router/stack';
-import { Button } from 'panelui-native/components/button';
-import { Input } from 'panelui-native/components/input';
-import { RadioGroup } from 'panelui-native/components/radio-group';
-import { Skeleton } from 'panelui-native/components/skeleton';
+import { router } from 'expo-router';
+import { LogOut } from 'lucide-react-native';
 import { Typography } from 'panelui-native/components/typography';
-import { useState, type ReactNode } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { AnimatedPressable } from 'panelui-native/primitives/animated-pressable';
+import { ActivityIndicator, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AsyncView } from '@/components/async-view';
+import { AccountCard } from '@/components/account-card';
+import { CampusCard } from '@/components/campus-card';
 import { InlineError } from '@/components/inline-error';
-import { signOut } from '@/data/auth';
-import { fetchCampuses } from '@/data/campuses';
-import type { Profile, UserRole } from '@/data/types';
-import { useAsync } from '@/hooks/use-async';
+import { HERO_CARD_OVERLAP, ProfileHero } from '@/components/profile-hero';
 import { useProfile } from '@/hooks/use-profile';
 import { useSession } from '@/hooks/use-session';
-import { Spacing } from '@/theme';
-import { authErrorMessage } from '@/utils/auth-errors';
-import { MAX_NAME_LENGTH, normalizeName, validateName } from '@/utils/auth-validation';
+import { useTheme } from '@/hooks/use-theme';
 
-const SAVE_ERROR = 'Couldn’t save. Check your connection and try again.';
-
-/** Profilo: i dati dell'account (nome modificabile), il campus, l'uscita. */
+/**
+ * Profilo: blocco indaco con avatar, nome ed email; sopra, la card con i dati (il nome si
+ * modifica lì); sotto, il campus che prende tutto lo spazio rimasto; in fondo il sign out rosso.
+ * Sign out e cambio campus si confermano in due sheet (`/sign-out`, `/change-campus`).
+ * La pagina non scorre: sta tutta in una schermata e su quelli bassi si accorcia la mappa.
+ */
 export default function ProfileScreen() {
   const { status, profile, error, retry } = useProfile();
-
-  return (
-    <>
-      <Stack.Screen options={{ title: 'Profile' }} />
-      <AsyncView status={status} data={profile} error={error} retry={retry}>
-        {(data) => (
-          <ScrollView
-            contentInsetAdjustmentBehavior="automatic"
-            automaticallyAdjustKeyboardInsets
-            keyboardShouldPersistTaps="handled"
-            contentContainerStyle={styles.content}>
-            <AccountSection profile={data} />
-            <CampusSection campusId={data.campus_id} />
-            <SignOutSection />
-          </ScrollView>
-        )}
-      </AsyncView>
-    </>
-  );
-}
-
-function SectionHeader({ title, description }: { title: string; description?: string }) {
-  return (
-    <View className="gap-1">
-      <Typography type="h4">{title}</Typography>
-      {description ? (
-        <Typography type="body-sm" className="text-muted-foreground">
-          {description}
-        </Typography>
-      ) : null}
-    </View>
-  );
-}
-
-const ROLE_LABELS: Record<UserRole, string> = {
-  student: 'Student',
-  moderator: 'Moderator',
-  admin: 'Admin',
-};
-
-/** Nome (modificabile), email e ruolo. Email e ruolo non si cambiano da qui. */
-function AccountSection({ profile }: { profile: Profile }) {
   const { session } = useSession();
-  const { update } = useProfile();
-  const [name, setName] = useState(profile.display_name ?? '');
-  const [nameError, setNameError] = useState<string>();
-  const [saving, setSaving] = useState(false);
-
-  const changed = normalizeName(name) !== (profile.display_name ?? '');
-
-  async function saveName() {
-    const invalid = validateName(name);
-    setNameError(invalid);
-    if (invalid || !changed) return;
-
-    setSaving(true);
-    try {
-      await update({ display_name: normalizeName(name) });
-      setName(normalizeName(name));
-    } catch {
-      setNameError(SAVE_ERROR);
-    } finally {
-      setSaving(false);
-    }
-  }
+  const insets = useSafeAreaInsets();
+  const theme = useTheme();
 
   return (
-    <View className="gap-4 rounded-2xl bg-surface p-4">
-      <View className="gap-2">
-        <Input
-          variant="filled"
-          label="Name"
-          placeholder="How should we call you?"
-          value={name}
-          onChangeText={(value) => {
-            setName(value);
-            setNameError(undefined);
-          }}
-          errorMessage={nameError}
-          maxLength={MAX_NAME_LENGTH}
-          autoCapitalize="words"
-          autoComplete="name"
-          textContentType="name"
-          returnKeyType="done"
-          onSubmitEditing={saveName}
-        />
-        {changed ? (
-          <View className="flex-row justify-end gap-2">
-            <Button
-              variant="ghost"
-              size="sm"
-              disabled={saving}
-              onPress={() => {
-                setName(profile.display_name ?? '');
-                setNameError(undefined);
-              }}>
-              Cancel
-            </Button>
-            <Button size="sm" loading={saving} onPress={saveName}>
-              Save name
-            </Button>
-          </View>
-        ) : null}
-      </View>
-
-      <InfoRow label="Email" value={session?.user.email ?? '—'} />
-      <InfoRow label="Role" value={ROLE_LABELS[profile.role]} />
-    </View>
-  );
-}
-
-function InfoRow({ label, value }: { label: string; value: string }) {
-  return (
-    <View className="flex-row items-baseline justify-between gap-3">
-      <Typography type="body-sm" className="text-muted-foreground">
-        {label}
-      </Typography>
-      <Typography type="body-sm" className="shrink text-right" numberOfLines={1}>
-        {value}
-      </Typography>
-    </View>
-  );
-}
-
-/** La scelta del campus: si salva appena si tocca un'opzione. */
-function CampusSection({ campusId }: { campusId: string | null }) {
-  const campuses = useAsync(fetchCampuses, []);
-  const { update } = useProfile();
-  const [error, setError] = useState<string>();
-
-  async function choose(id: string) {
-    if (id === campusId) return;
-    setError(undefined);
-    try {
-      await update({ campus_id: id });
-    } catch {
-      setError(SAVE_ERROR);
-    }
-  }
-
-  let body: ReactNode;
-  if (campuses.status === 'loading') {
-    body = <Skeleton className="h-16 rounded-2xl" label="Loading the campuses" />;
-  } else if (campuses.status === 'error') {
-    body = <InlineError message="Couldn’t load the campuses." onRetry={campuses.retry} />;
-  } else if (campuses.data.length === 0) {
-    body = (
-      <Typography type="body-sm" className="text-muted-foreground">
-        There are no campuses yet. Ask the MyCampus team.
-      </Typography>
-    );
-  } else {
-    body = (
-      <RadioGroup variant="card" value={campusId ?? undefined} onValueChange={choose}>
-        {campuses.data.map((campus) => (
-          <RadioGroup.Item
-            key={campus.id}
-            value={campus.id}
-            label={campus.name}
-            description={campus.address ?? undefined}
-          />
-        ))}
-      </RadioGroup>
-    );
-  }
-
-  return (
-    <View className="gap-3">
-      <SectionHeader
-        title="Your campus"
-        description={
-          campusId ? 'You can change it whenever you like.' : 'Pick the campus you study at to start.'
-        }
+    <View
+      style={{
+        flex: 1,
+        backgroundColor: theme.profileBackground,
+        paddingBottom: insets.bottom + 16,
+      }}>
+      <ProfileHero
+        name={profile?.display_name}
+        email={session?.user.email}
+        onBack={() => router.back()}
       />
-      {body}
-      {error ? (
-        <Typography type="body-sm" className="text-destructive-foreground">
-          {error}
-        </Typography>
-      ) : null}
+
+      <View className="flex-1 gap-4 px-4" style={{ marginTop: -HERO_CARD_OVERLAP }}>
+        {profile ? (
+          <>
+            <AccountCard profile={profile} email={session?.user.email} />
+            <CampusCard
+              campusId={profile.campus_id}
+              onChange={() => router.push('/change-campus')}
+              onOpenMap={() => router.push('/map')}
+            />
+          </>
+        ) : status === 'error' ? (
+          <View className="rounded-3xl p-4" style={{ backgroundColor: theme.profileCard }}>
+            <InlineError message={error?.message ?? 'Couldn’t load your profile.'} onRetry={retry} />
+          </View>
+        ) : (
+          <View
+            className="h-40 items-center justify-center rounded-3xl"
+            style={{ backgroundColor: theme.profileCard }}>
+            <ActivityIndicator color={theme.primary} />
+          </View>
+        )}
+
+        <SignOutButton onPress={() => router.push('/sign-out')} />
+      </View>
     </View>
   );
 }
 
-function SignOutSection() {
-  const [signingOut, setSigningOut] = useState(false);
-  const [error, setError] = useState<string>();
-
-  async function handleSignOut() {
-    setError(undefined);
-    setSigningOut(true);
-    try {
-      await signOut();
-      // La sessione si chiude e le route protette riportano alla schermata accedi/registrati.
-    } catch (err) {
-      setError(authErrorMessage(err));
-      setSigningOut(false);
-    }
-  }
+/** Rosso pieno: si distingue da tutto il resto. Non esce subito, apre la conferma. */
+function SignOutButton({ onPress }: { onPress: () => void }) {
+  const theme = useTheme();
 
   return (
-    <View className="gap-2">
-      {error ? (
-        <Typography type="body-sm" className="text-destructive-foreground">
-          {error}
-        </Typography>
-      ) : null}
-      <Button variant="outline" loading={signingOut} onPress={handleSignOut}>
+    <AnimatedPressable
+      accessibilityRole="button"
+      accessibilityHint="Asks you to confirm before signing out"
+      pressScale={0.98}
+      onPress={onPress}
+      className="h-14 flex-row items-center justify-center gap-2.5 rounded-2xl"
+      style={{
+        backgroundColor: theme.dangerFill,
+        shadowColor: theme.dangerFill,
+        shadowOpacity: 0.28,
+        shadowRadius: 16,
+        shadowOffset: { width: 0, height: 6 },
+        elevation: 4,
+      }}>
+      <LogOut size={20} color={theme.onDangerFill} strokeWidth={2} />
+      <Typography type="body" weight="semibold" style={{ color: theme.onDangerFill }}>
         Sign out
-      </Button>
-    </View>
+      </Typography>
+    </AnimatedPressable>
   );
 }
-
-const styles = StyleSheet.create({
-  content: {
-    padding: Spacing.md,
-    gap: Spacing.xl,
-  },
-});

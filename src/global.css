@@ -57,7 +57,11 @@
       --color-accent: rgba(55, 48, 163, 0.08);
       --color-accent-foreground: #1e1b4b;
 
+      /* Rosso del sign out: anche i Button variant="destructive" di PanelUI. */
+      --color-destructive: #b42318;
       --color-destructive-foreground: #b42318;
+      --color-destructive-solid-foreground: #ffffff;
+      --color-destructive-soft: #fef3f2;
 
       --color-border: #e2e2ef;
       --color-input: #d6d6e7;
@@ -98,7 +102,10 @@
       --color-accent: rgba(165, 180, 252, 0.12);
       --color-accent-foreground: #ffffff;
 
+      --color-destructive: #b42318;
       --color-destructive-foreground: #fda29b;
+      --color-destructive-solid-foreground: #ffffff;
+      --color-destructive-soft: #3a1a17;
 
       --color-border: #2e2d4a;
       --color-input: #3a3957;

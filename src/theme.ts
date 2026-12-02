@@ -37,6 +37,17 @@ export const Colors = {
     brand: '#3730A3',
     onBrand: '#FFFFFF',
     logoMark: '#3730A3',
+    // Profilo: il blocco indaco in alto (con il testo e il bottone indietro), lo sfondo e le card.
+    profileHero: '#3730A3',
+    onProfileHero: '#FFFFFF',
+    profileHeroMuted: '#E0E0FA',
+    heroButton: 'rgba(255,255,255,0.16)',
+    profileBackground: '#F4F4FB',
+    profileCard: '#FFFFFF',
+    // Azioni distruttive (sign out): bottone rosso pieno e fondo tenue dell'icona.
+    dangerFill: '#B42318',
+    onDangerFill: '#FFFFFF',
+    dangerSoft: '#FEF3F2',
   },
   dark: {
     primary: '#A5B4FC',
@@ -61,6 +72,15 @@ export const Colors = {
     brand: '#3730A3',
     onBrand: '#FFFFFF',
     logoMark: '#FFFFFF',
+    profileHero: '#2A2775',
+    onProfileHero: '#FFFFFF',
+    profileHeroMuted: '#C9C8EE',
+    heroButton: 'rgba(255,255,255,0.14)',
+    profileBackground: '#0F0E1F',
+    profileCard: '#1C1B33',
+    dangerFill: '#B42318',
+    onDangerFill: '#FFFFFF',
+    dangerSoft: '#3A1A17',
   },
 } as const;
 

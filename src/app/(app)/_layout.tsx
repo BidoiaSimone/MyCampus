@@ -11,6 +11,14 @@ import { Fonts } from '@/theme';
  */
 export default function AppLayout() {
   const theme = useTheme();
+  const sheet = {
+    presentation: 'formSheet',
+    sheetAllowedDetents: 'fitToContents',
+    sheetGrabberVisible: true,
+    sheetCornerRadius: 32,
+    headerShown: false,
+    contentStyle: { backgroundColor: theme.background },
+  } as const;
 
   return (
     <ProfileProvider>
@@ -25,6 +33,11 @@ export default function AppLayout() {
         }}>
         {/* La home disegna la sua intestazione (icona dell'app, campus, profilo). */}
         <Stack.Screen name="index" options={{ headerShown: false }} />
+        {/* Anche il profilo: il blocco indaco con indietro, avatar e nome. */}
+        <Stack.Screen name="profile" options={{ headerShown: false }} />
+        {/* Sheet di conferma: alti quanto il loro contenuto. */}
+        <Stack.Screen name="sign-out" options={sheet} />
+        <Stack.Screen name="change-campus" options={sheet} />
       </Stack>
     </ProfileProvider>
   );
