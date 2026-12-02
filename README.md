@@ -157,6 +157,19 @@ bunx supabase seed buckets            # carica (o ricarica) le piante nello Stor
 bunx supabase seed buckets --linked   # le carica nel progetto in cloud
 ```
 
+### Foto degli edifici
+
+Ogni edificio può avere una foto (l'ingresso o la facciata), mostrata in cima alla sua schermata. Sta nel bucket pubblico `building-photos` (max 5 MB, JPEG/PNG/WebP) e la caricano i moderatori. Per aggiungerla:
+
+1. carica il file in `building-photos/<id edificio>/`, ad esempio `building-photos/gamma/ingresso.jpg`;
+2. scrivi il percorso, senza il nome del bucket, in `buildings.photo_path`:
+
+```sql
+update public.buildings set photo_path = 'gamma/ingresso.jpg' where id = 'gamma';
+```
+
+Senza `photo_path` la schermata dell'edificio resta com'era.
+
 ## Come lavoriamo
 
 1. Ogni lavoro parte da una issue su GitHub.
