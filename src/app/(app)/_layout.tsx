@@ -38,6 +38,8 @@ export default function AppLayout() {
         {/* Ricerca guidata, passi 1 e 2: il blocco indaco con i passi e il titolo giallo. */}
         <Stack.Screen name="search/index" options={{ headerShown: false }} />
         <Stack.Screen name="search/[category]/index" options={{ headerShown: false }} />
+        {/* Edificio: il blocco indaco con nome, indirizzo e la foto a cavallo. */}
+        <Stack.Screen name="building/[id]/index" options={{ headerShown: false }} />
         {/* Sheet di conferma: alti quanto il loro contenuto. */}
         <Stack.Screen name="sign-out" options={sheet} />
         <Stack.Screen name="change-campus" options={sheet} />

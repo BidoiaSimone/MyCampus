@@ -1,4 +1,5 @@
 import { Image } from 'expo-image';
+import { ImageOff } from 'lucide-react-native';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -9,23 +10,25 @@ type BuildingPhotoProps = {
   /** `null`: l'edificio non ha ancora una foto. */
   uri: string | null;
   name: string;
+  /** Per cambiare angoli o proporzioni del riquadro (di base 16:9). */
+  style?: { borderRadius?: number; aspectRatio?: number };
 };
 
 /**
  * La foto dell'ingresso di un edificio, in cima alla sua schermata: aiuta a riconoscerlo dal vivo.
  * Senza foto (o se non si carica) mostra un riquadro "No image yet" della stessa misura.
  */
-export function BuildingPhoto({ uri, name }: BuildingPhotoProps) {
+export function BuildingPhoto({ uri, name, style }: BuildingPhotoProps) {
   const theme = useTheme();
   const [failed, setFailed] = useState(false);
 
   if (!uri || failed) {
     return (
       <View
-        style={[styles.frame, styles.placeholder, { backgroundColor: theme.surface }]}
-        accessibilityLabel={`No photo of ${name} yet`}
-      >
-        <Text style={[styles.placeholderText, { color: theme.textSecondary }]}>No image yet</Text>
+        style={[styles.frame, styles.placeholder, { backgroundColor: theme.photoPlaceholder }, style]}
+        accessibilityLabel={`No photo of ${name} yet`}>
+        <ImageOff size={32} color={theme.onPhotoPlaceholder} strokeWidth={1.5} />
+        <Text style={[styles.placeholderText, { color: theme.onPhotoPlaceholder }]}>No image yet</Text>
       </View>
     );
   }
@@ -33,7 +36,7 @@ export function BuildingPhoto({ uri, name }: BuildingPhotoProps) {
   return (
     <Image
       source={{ uri }}
-      style={[styles.frame, { backgroundColor: theme.surface }]}
+      style={[styles.frame, { backgroundColor: theme.photoPlaceholder }, style]}
       contentFit="cover"
       transition={150}
       onError={() => setFailed(true)}
@@ -52,9 +55,10 @@ const styles = StyleSheet.create({
   placeholder: {
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 8,
   },
   placeholderText: {
     fontSize: FontSize.body,
-    fontFamily: Fonts.medium,
+    fontFamily: Fonts.semibold,
   },
 });

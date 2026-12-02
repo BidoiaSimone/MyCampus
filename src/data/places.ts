@@ -2,10 +2,12 @@ import { supabase } from '@/lib/supabase';
 
 import type {
   Building,
+  BuildingFloor,
   BuildingHit,
   BuildingWithPlaces,
   Category,
   PlaceInBuilding,
+  PlaceWithCategory,
   PlaceWithRelations,
 } from './types';
 
@@ -108,20 +110,42 @@ export async function fetchPlace(placeId: string): Promise<PlaceWithRelations> {
   return data as unknown as PlaceWithRelations;
 }
 
-/** Un edificio con tutti i suoi luoghi (dal pin della mappa), dal piano più basso. */
+/**
+ * Un edificio (dal pin della mappa) con quello che serve alla sua schermata: foto, testo e colore
+ * del pin, campus, piani e tutti i luoghi con la loro categoria, dal piano più basso.
+ */
 export async function fetchBuildingWithPlaces(buildingId: string): Promise<BuildingWithPlaces> {
   const { data, error } = await supabase
     .from('buildings')
     .select(
-      'id, name, address, photo_path, places(id, category_id, building_id, name, room_code, floor, description, category:categories(id, label_en, icon))',
+      'id, name, address, map_label, map_color_light, map_color_dark, photo_path, campus:campuses(name, address), floors:building_floors(level, label), places(id, category_id, building_id, name, room_code, floor, description, category:categories(id, label_en, icon, sort_order))',
     )
     .eq('id', buildingId)
     .order('floor', { referencedTable: 'places', nullsFirst: true })
     .order('name', { referencedTable: 'places' })
     .single();
   if (error) throw error;
-  const { photo_path, ...building } = data as unknown as Omit<BuildingWithPlaces, 'photoUrl'> & {
+  type Row = Building & {
+    map_label: string | null;
+    map_color_light: string | null;
+    map_color_dark: string | null;
     photo_path: string | null;
+    campus: { name: string; address: string | null };
+    floors: BuildingFloor[];
+    places: PlaceWithCategory[];
   };
-  return { ...building, photoUrl: buildingPhotoUrl(photo_path) };
+  const row = data as unknown as Row;
+  return {
+    id: row.id,
+    name: row.name,
+    address: row.address,
+    label: row.map_label,
+    colorLight: row.map_color_light,
+    colorDark: row.map_color_dark,
+    campusName: row.campus.name,
+    campusAddress: row.campus.address,
+    photoUrl: buildingPhotoUrl(row.photo_path),
+    floors: [...row.floors].sort((a, b) => a.level - b.level),
+    places: row.places,
+  };
 }
