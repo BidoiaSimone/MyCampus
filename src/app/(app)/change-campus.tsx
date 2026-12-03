@@ -1,11 +1,11 @@
 import { router } from 'expo-router';
-import { ArrowDown, Check, MapPin, X } from 'lucide-react-native';
+import { ArrowDown, Check, MapPin } from 'lucide-react-native';
 import { Button } from 'panelui-native/components/button';
 import { Skeleton } from 'panelui-native/components/skeleton';
 import { Typography } from 'panelui-native/components/typography';
-import { AnimatedPressable } from 'panelui-native/primitives/animated-pressable';
 import { useState, type ReactNode } from 'react';
-import { ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { InlineError } from '@/components/inline-error';
 import { fetchCampuses } from '@/data/campuses';
@@ -18,12 +18,13 @@ import { campusSwitchAction } from '@/utils/campus-switch';
 const SAVE_ERROR = 'Couldn’t save. Check your connection and try again.';
 
 /**
- * Sheet in cui si cambia davvero il campus, in due passi: si sceglie dalla lista, poi si
+ * Schermata in cui si cambia davvero il campus, in due passi: si sceglie dalla lista, poi si
  * conferma il passaggio "da → a". Chi non aveva ancora un campus salta la conferma.
- * Si apre dal profilo, dalla home e dalla mappa; salvando si chiude e il profilo condiviso
+ * Si apre solo dal profilo. È una schermata normale (non uno sheet) e i campus si possono solo
+ * toccare: niente si trascina o si sposta. Salvando si torna indietro e il profilo condiviso
  * (useProfile) aggiorna subito home e mappa.
  */
-export default function ChangeCampusSheet() {
+export default function ChangeCampusScreen() {
   const { profile, update } = useProfile();
   const campuses = useAsync(fetchCampuses, []);
   const currentId = profile?.campus_id ?? null;
@@ -32,6 +33,12 @@ export default function ChangeCampusSheet() {
   const [step, setStep] = useState<'pick' | 'confirm'>('pick');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string>();
+  const insets = useSafeAreaInsets();
+  // La lista scorre solo se i campus non ci stanno nello spazio: altrimenti le card starebbero
+  // ferme comunque, ma si potrebbero trascinare su e giù senza motivo.
+  const [contentHeight, setContentHeight] = useState(0);
+  const [viewportHeight, setViewportHeight] = useState(0);
+  const overflows = viewportHeight > 0 && contentHeight > viewportHeight;
 
   const current = campuses.data?.find((campus) => campus.id === currentId);
   const picked = campuses.data?.find((campus) => campus.id === pickedId);
@@ -89,9 +96,14 @@ export default function ChangeCampusSheet() {
       <ScrollView
         accessibilityRole="radiogroup"
         accessibilityLabel="Campuses"
-        style={{ maxHeight: 360 }}
+        style={{ flexGrow: 0 }}
         contentContainerStyle={{ gap: 10 }}
-        bounces={false}>
+        onLayout={(event) => setViewportHeight(event.nativeEvent.layout.height)}
+        onContentSizeChange={(_, height) => setContentHeight(height)}
+        scrollEnabled={overflows}
+        showsVerticalScrollIndicator={overflows}
+        bounces={false}
+        overScrollMode="never">
         {campuses.data.map((campus) => (
           <CampusOption
             key={campus.id}
@@ -114,12 +126,12 @@ export default function ChangeCampusSheet() {
   else if (currentId) label = 'Pick a different campus';
 
   return (
-    <View className="gap-4 px-4 pb-6 pt-7">
-      <SheetHeader
+    <View className="flex-1 gap-4 px-4 pt-6" style={{ paddingBottom: insets.bottom + 16 }}>
+      <ScreenHeader
         title={currentId ? 'Change campus' : 'Choose your campus'}
         description="The map, the buildings and the search on your home follow the campus you pick."
       />
-      {list}
+      <View className="flex-1">{list}</View>
       {error ? (
         <Typography type="body-sm" className="text-destructive-foreground">
           {error}
@@ -137,27 +149,15 @@ export default function ChangeCampusSheet() {
   );
 }
 
-function SheetHeader({ title, description }: { title: string; description: string }) {
-  const theme = useTheme();
-
+function ScreenHeader({ title, description }: { title: string; description: string }) {
   return (
-    <View className="flex-row items-start gap-3 px-1">
-      <View className="flex-1 gap-1.5">
-        <Typography type="h3" className="tracking-tight">
-          {title}
-        </Typography>
-        <Typography type="body-sm" className="text-muted-foreground">
-          {description}
-        </Typography>
-      </View>
-      <AnimatedPressable
-        accessibilityRole="button"
-        accessibilityLabel="Close"
-        pressScale={0.9}
-        onPress={() => router.back()}
-        className="h-11 w-11 items-center justify-center rounded-full bg-surface-tertiary">
-        <X size={20} color={theme.text} strokeWidth={2} />
-      </AnimatedPressable>
+    <View className="gap-1.5 px-1">
+      <Typography type="h3" className="tracking-tight">
+        {title}
+      </Typography>
+      <Typography type="body-sm" className="text-muted-foreground">
+        {description}
+      </Typography>
     </View>
   );
 }
@@ -169,16 +169,18 @@ type CampusOptionProps = {
   onPress: () => void;
 };
 
-/** Una card della lista: icona, nome, indirizzo (o "Current") e il pallino di selezione. */
+/**
+ * Una card della lista: icona, nome, indirizzo (o "Current") e il pallino di selezione.
+ * Si può solo toccare per sceglierla: nessuna animazione, niente che si muova.
+ */
 function CampusOption({ campus, current, selected, onPress }: CampusOptionProps) {
   const theme = useTheme();
 
   return (
-    <AnimatedPressable
+    <Pressable
       accessibilityRole="radio"
       accessibilityState={{ checked: selected }}
       accessibilityLabel={current ? `${campus.name}, your current campus` : campus.name}
-      pressScale={0.98}
       onPress={onPress}
       className="flex-row items-center gap-3 rounded-2xl p-3"
       style={{
@@ -217,7 +219,7 @@ function CampusOption({ campus, current, selected, onPress }: CampusOptionProps)
       ) : (
         <View className="h-6 w-6 rounded-full" style={{ borderWidth: 2, borderColor: theme.border }} />
       )}
-    </AnimatedPressable>
+    </Pressable>
   );
 }
 
@@ -233,9 +235,10 @@ type ConfirmStepProps = {
 /** Secondo passo: "da → a", cosa cambia, e i due pulsanti. */
 function ConfirmStep({ from, to, saving, error, onConfirm, onKeep }: ConfirmStepProps) {
   const theme = useTheme();
+  const insets = useSafeAreaInsets();
 
   return (
-    <View className="gap-4 px-5 pb-6 pt-7">
+    <View className="flex-1 gap-4 px-5 pt-6" style={{ paddingBottom: insets.bottom + 16 }}>
       <Typography type="h4" className="tracking-tight">
         Switch campus?
       </Typography>
@@ -281,7 +284,7 @@ function ConfirmStep({ from, to, saving, error, onConfirm, onKeep }: ConfirmStep
         </Typography>
       ) : null}
 
-      <View className="mt-1 gap-2.5">
+      <View className="mt-auto gap-2.5">
         <Button size="lg" fullWidth loading={saving} onPress={onConfirm}>
           Switch campus
         </Button>

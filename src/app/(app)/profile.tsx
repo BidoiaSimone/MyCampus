@@ -16,7 +16,8 @@ import { useTheme } from '@/hooks/use-theme';
 /**
  * Profilo: blocco indaco con avatar, nome ed email; sopra, la card con i dati (il nome si
  * modifica lì); sotto, il campus che prende tutto lo spazio rimasto; in fondo il sign out rosso.
- * Sign out e cambio campus si confermano in due sheet (`/sign-out`, `/change-campus`).
+ * Il sign out si conferma in uno sheet (`/sign-out`); il campus si cambia in una schermata a sé
+ * (`/change-campus`), che si apre solo da qui.
  * La pagina non scorre: sta tutta in una schermata e su quelli bassi si accorcia la mappa.
  */
 export default function ProfileScreen() {
