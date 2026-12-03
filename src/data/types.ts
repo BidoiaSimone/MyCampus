@@ -100,11 +100,30 @@ export type CampusMap = {
 
 /** Un luogo con la sua categoria, per la schermata di un edificio. */
 export type PlaceWithCategory = Place & {
-  category: Pick<Category, 'id' | 'label_en' | 'icon'>;
+  category: Pick<Category, 'id' | 'label_en' | 'icon' | 'sort_order'>;
+};
+
+/** Un piano di un edificio (tabella `building_floors`). */
+export type BuildingFloor = {
+  /** 0 = piano terra, -1 = interrato. */
+  level: number;
+  /** Come lo chiamano i cartelli, es. 'ZETA B'; `null` = si usa il numero. */
+  label: string | null;
 };
 
 export type BuildingWithPlaces = Building & {
+  /** Il testo corto del pin sulla mappa, es. 'GAMMA'. */
+  label: string | null;
+  /** Colore del nome sul pin, tema chiaro e scuro; `null` = colore del testo normale. */
+  colorLight: string | null;
+  colorDark: string | null;
+  /** Il campus dell'edificio: il nome e l'indirizzo (usato se l'edificio non ne ha uno suo). */
+  campusName: string;
+  campusAddress: string | null;
   /** URL pubblico della foto dell'edificio; `null` se non ce l'ha ancora. */
   photoUrl: string | null;
+  /** I piani dal più basso. */
+  floors: BuildingFloor[];
+  /** I luoghi dal piano più basso (quelli all'aperto, senza piano, per primi). */
   places: PlaceWithCategory[];
 };

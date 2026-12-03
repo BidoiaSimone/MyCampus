@@ -41,7 +41,6 @@ export default function HomeScreen() {
       <HomeHeader
         campusName={campusName}
         displayName={profile?.display_name}
-        onCampusPress={() => router.push('/change-campus')}
         onProfilePress={() => router.push('/profile')}
       />
       <AsyncView status={status} data={profile} error={error} retry={retry}>
@@ -49,7 +48,7 @@ export default function HomeScreen() {
           data.campus_id ? (
             <CampusHome campusId={data.campus_id} />
           ) : (
-            <NoCampus onChoose={() => router.push('/change-campus')} />
+            <NoCampus onChoose={() => router.push('/profile')} />
           )
         }
       </AsyncView>
