@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 
 import { GlassSurface } from '@/components/glass-surface';
 import { useTheme } from '@/hooks/use-theme';
@@ -12,7 +11,7 @@ const SIZES = {
   md: { height: 30, paddingH: 12, fontSize: 13, letterSpacing: 0.9, pointerW: 12, pointerH: 6 },
 } as const;
 
-/** Toccato, il pin si ingrandisce e prende il bordo nel suo colore (come nella grafica). */
+/** Toccato (o scelto dalla riga degli edifici), il pin si ingrandisce e prende il bordo nel suo colore. */
 const PRESSED_SCALE = 1.15;
 
 type MapPinProps = {
@@ -25,99 +24,102 @@ type MapPinProps = {
   x: number;
   y: number;
   size?: keyof typeof SIZES;
-  /**
-   * L'ingrandimento della mappa: il pin lo compensa e resta della stessa misura sullo schermo,
-   * come nelle mappe del telefono.
-   */
-  zoom?: SharedValue<number>;
+  /** Evidenziato: l'edificio scelto dalla riga in basso della mappa grande. */
+  selected?: boolean;
   onPress?: () => void;
 };
 
 /** Pin a capsula di vetro con il nome dell'edificio e una punta che indica il centro dell'edificio. */
-export function MapPin({ label, name, color, x, y, size = 'md', zoom, onPress }: MapPinProps) {
+export function MapPin({
+  label,
+  name,
+  color,
+  x,
+  y,
+  size = 'md',
+  selected = false,
+  onPress,
+}: MapPinProps) {
   const theme = useTheme();
   const [width, setWidth] = useState<number>();
   const s = SIZES[size];
   const height = s.height + s.pointerH;
 
-  const zoomStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: zoom ? 1 / zoom.value : 1 }],
-  }));
-
   return (
-    <Animated.View
+    <View
       // Finché non sappiamo quanto è largo non sappiamo dove centrarlo: resta invisibile un istante.
       style={[
         styles.anchor,
         { left: x - (width ?? 0) / 2, top: y - height, height, opacity: width ? 1 : 0 },
-        zoomStyle,
       ]}
       pointerEvents={onPress ? 'box-none' : 'none'}>
       <Pressable
         accessibilityRole={onPress ? 'button' : undefined}
         accessibilityLabel={name}
         accessibilityHint={onPress ? 'Shows the places in this building' : undefined}
+        accessibilityState={onPress ? { selected } : undefined}
         disabled={!onPress}
         hitSlop={6}
         onPress={onPress}
         onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
         style={({ pressed }) => [
           styles.pin,
-          { height, transform: [{ scale: pressed ? PRESSED_SCALE : 1 }] },
+          { height, transform: [{ scale: pressed || selected ? PRESSED_SCALE : 1 }] },
         ]}>
-        {({ pressed }) => (
-          <>
-            <GlassSurface
-              style={[
-                styles.capsule,
-                {
-                  height: s.height,
-                  paddingHorizontal: s.paddingH,
-                  borderRadius: s.height / 2,
-                  borderColor: pressed ? color : 'transparent',
-                  shadowColor: theme.mapShadow,
-                },
-              ]}>
-              {pressed ? (
-                <View
-                  style={[
-                    StyleSheet.absoluteFill,
-                    { backgroundColor: color, opacity: 0.14, borderRadius: s.height / 2 },
-                  ]}
-                />
-              ) : null}
-              <Text
-                numberOfLines={1}
+        {({ pressed }) => {
+          const active = pressed || selected;
+          return (
+            <>
+              <GlassSurface
                 style={[
-                  styles.label,
-                  { color, fontSize: s.fontSize, letterSpacing: s.letterSpacing },
+                  styles.capsule,
+                  {
+                    height: s.height,
+                    paddingHorizontal: s.paddingH,
+                    borderRadius: s.height / 2,
+                    borderColor: active ? color : 'transparent',
+                    shadowColor: theme.mapShadow,
+                  },
                 ]}>
-                {label}
-              </Text>
-            </GlassSurface>
-            <View
-              style={[
-                styles.pointer,
-                {
-                  borderLeftWidth: s.pointerW / 2,
-                  borderRightWidth: s.pointerW / 2,
-                  borderTopWidth: s.pointerH,
-                  borderTopColor: pressed ? color : theme.mapGlass,
-                },
-              ]}
-            />
-          </>
-        )}
+                {active ? (
+                  <View
+                    style={[
+                      StyleSheet.absoluteFill,
+                      { backgroundColor: color, opacity: 0.14, borderRadius: s.height / 2 },
+                    ]}
+                  />
+                ) : null}
+                <Text
+                  numberOfLines={1}
+                  style={[
+                    styles.label,
+                    { color, fontSize: s.fontSize, letterSpacing: s.letterSpacing },
+                  ]}>
+                  {label}
+                </Text>
+              </GlassSurface>
+              <View
+                style={[
+                  styles.pointer,
+                  {
+                    borderLeftWidth: s.pointerW / 2,
+                    borderRightWidth: s.pointerW / 2,
+                    borderTopWidth: s.pointerH,
+                    borderTopColor: active ? color : theme.mapGlass,
+                  },
+                ]}
+              />
+            </>
+          );
+        }}
       </Pressable>
-    </Animated.View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   anchor: {
     position: 'absolute',
-    // Si rimpicciolisce/ingrandisce attorno alla punta, così resta sull'edificio.
-    transformOrigin: 'center bottom',
   },
   pin: {
     alignItems: 'center',

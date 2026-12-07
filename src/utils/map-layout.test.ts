@@ -1,4 +1,11 @@
-import { clampOffset, coverSize, maxOffset, offsetForFocus, zoomAround } from './map-layout';
+import {
+  clampOffset,
+  coverSize,
+  fixedMapSize,
+  MAP_SCALE,
+  maxOffset,
+  offsetForFocus,
+} from './map-layout';
 
 const image = { width: 1440, height: 2560 }; // 9:16
 const phone = { width: 360, height: 640 }; // stesso rapporto
@@ -14,17 +21,32 @@ describe('coverSize', () => {
   });
 });
 
-describe('maxOffset and clampOffset', () => {
-  it('does not move when the map fits exactly', () => {
-    expect(maxOffset({ width: 360, height: 640 }, phone, 1)).toEqual({ x: 0, y: 0 });
+describe('fixedMapSize', () => {
+  it('is the cover size made MAP_SCALE times bigger', () => {
+    const size = fixedMapSize(phone, image);
+    expect(size.width).toBeCloseTo(360 * MAP_SCALE);
+    expect(size.height).toBeCloseTo(640 * MAP_SCALE);
   });
 
-  it('lets a zoomed map move by half of what overflows', () => {
-    expect(maxOffset({ width: 360, height: 640 }, phone, 2)).toEqual({ x: 180, y: 320 });
+  it('always leaves something to drag on both sides', () => {
+    const frame = { width: 347, height: 597 };
+    const max = maxOffset(fixedMapSize(frame, image), frame);
+    expect(max.x).toBeGreaterThan(0);
+    expect(max.y).toBeGreaterThan(0);
+  });
+});
+
+describe('maxOffset and clampOffset', () => {
+  it('does not move when the map fits exactly', () => {
+    expect(maxOffset({ width: 360, height: 640 }, phone)).toEqual({ x: 0, y: 0 });
+  });
+
+  it('lets a bigger map move by half of what overflows', () => {
+    expect(maxOffset({ width: 720, height: 1280 }, phone)).toEqual({ x: 180, y: 320 });
   });
 
   it('keeps the edges of the map out of sight', () => {
-    expect(clampOffset({ x: 999, y: -999 }, { width: 360, height: 640 }, card, 1)).toEqual({
+    expect(clampOffset({ x: 999, y: -999 }, { width: 360, height: 640 }, card)).toEqual({
       x: 0,
       y: -170,
     });
@@ -40,23 +62,5 @@ describe('offsetForFocus', () => {
 
   it('stops at the edge instead of showing the background', () => {
     expect(offsetForFocus({ x: 0.5, y: 0 }, { width: 360, height: 640 }, card).y).toBe(170);
-  });
-});
-
-describe('zoomAround', () => {
-  const canvas = { width: 360, height: 640 };
-
-  it('keeps the point under the fingers still', () => {
-    const focal = { x: 270, y: 160 }; // a destra, in alto
-    const result = zoomAround({ scale: 1, offset: { x: 0, y: 0 } }, 2, focal, canvas, phone);
-    expect(result.scale).toBe(2);
-    // Il punto a 90 punti a destra del centro e 160 sopra: raddoppiato, la mappa si sposta in senso opposto.
-    expect(result.offset).toEqual({ x: -90, y: 160 });
-  });
-
-  it('never zooms out below the whole map or beyond the maximum', () => {
-    const center = { x: 180, y: 320 };
-    expect(zoomAround({ scale: 1, offset: { x: 0, y: 0 } }, 0.5, center, canvas, phone).scale).toBe(1);
-    expect(zoomAround({ scale: 3, offset: { x: 0, y: 0 } }, 10, center, canvas, phone).scale).toBe(4);
   });
 });
