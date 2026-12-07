@@ -40,6 +40,8 @@ export default function AppLayout() {
         <Stack.Screen name="search/[category]/index" options={{ headerShown: false }} />
         {/* Cambio campus: una schermata normale (non uno sheet), così niente si trascina. */}
         <Stack.Screen name="change-campus" options={{ title: 'Campus' }} />
+        {/* Mappa grande: indaco con il nome del campus accanto a indietro e la pianta in cornice. */}
+        <Stack.Screen name="map" options={{ headerShown: false }} />
         {/* Edificio: il blocco indaco con nome, indirizzo e la foto a cavallo. */}
         <Stack.Screen name="building/[id]/index" options={{ headerShown: false }} />
         {/* Sheet di conferma: alti quanto il loro contenuto. */}
