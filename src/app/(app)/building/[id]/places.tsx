@@ -7,11 +7,11 @@ import { OptionList } from '@/components/option-list';
 import { fetchBuildingWithPlaces } from '@/data/places';
 import { useAsync } from '@/hooks/use-async';
 import { countPlaces } from '@/utils/building-services';
-import { floorName, formatFloor } from '@/utils/format-floor';
+import { floorName, placeFloorName } from '@/utils/format-floor';
 
 /**
  * Tutti i luoghi di un edificio ("See all places"), dal piano più basso.
- * Con `floor` (da "See all floors") solo quelli di quel piano.
+ * Con `floor` (da "See all floors", è l'id del piano) solo quelli di quel piano.
  */
 export default function BuildingPlacesScreen() {
   const { id, floor } = useLocalSearchParams<{ id: string; floor?: string }>();
@@ -22,16 +22,18 @@ export default function BuildingPlacesScreen() {
       <Stack.Screen options={{ title: building.data?.name ?? '' }} />
       <AsyncView {...building}>
         {(data) => {
-          const level = floor === undefined ? null : Number(floor);
+          const floorId = floor === undefined ? null : Number(floor);
           const places =
-            level === null ? data.places : data.places.filter((place) => place.floor === level);
-          const onFloor = data.floors.find((item) => item.level === level);
+            floorId === null
+              ? data.places
+              : data.places.filter((place) => place.floor_id === floorId);
+          const onFloor = data.floors.find((item) => item.id === floorId);
           return (
             <OptionList
               heading={onFloor ? floorName(onFloor) : 'All places'}
               hint={
                 places.length === 0
-                  ? level === null
+                  ? floorId === null
                     ? 'No places in this building yet.'
                     : 'No places on this floor yet.'
                   : `${countPlaces(places.length)} in ${data.name}`
@@ -45,7 +47,7 @@ export default function BuildingPlacesScreen() {
                   subtitle={[
                     place.category.label_en,
                     place.room_code,
-                    level === null ? formatFloor(place.floor) : null,
+                    floorId === null ? placeFloorName(place) : null,
                   ]
                     .filter(Boolean)
                     .join(' · ')}

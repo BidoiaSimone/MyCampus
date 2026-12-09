@@ -27,9 +27,9 @@ export default function BuildingFloorsScreen() {
                 : `${data.floors.length} ${data.floors.length === 1 ? 'floor' : 'floors'} in ${data.name}`
             }
             items={data.floors}
-            keyOf={(floor) => String(floor.level)}
+            keyOf={(floor) => String(floor.id)}
             renderItem={(floor) => {
-              const count = data.places.filter((place) => place.floor === floor.level).length;
+              const count = data.places.filter((place) => place.floor_id === floor.id).length;
               return (
                 <OptionCard
                   title={floorName(floor)}
@@ -37,7 +37,7 @@ export default function BuildingFloorsScreen() {
                   onPress={() =>
                     router.push({
                       pathname: '/building/[id]/places',
-                      params: { id: data.id, floor: String(floor.level) },
+                      params: { id: data.id, floor: String(floor.id) },
                     })
                   }
                 />

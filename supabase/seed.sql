@@ -1,9 +1,9 @@
 -- Dati di esempio caricati da `supabase db reset`.
 
 -- Gli edifici veri del campus (con i pin della mappa) arrivano dalla migrazione
--- 20261201141000_scientifico_buildings.sql, non da qui. Piani e luoghi non ci sono ancora:
--- per provare la ricerca guidata in locale aggiungeteli qui, sugli edifici veri (alfa, beta…),
--- prima il piano in building_floors e poi il luogo.
+-- 20261201141000_scientifico_buildings.sql, non da qui, e così i loro piani
+-- (20261202170800_buildings_floors.sql). Per provare la ricerca guidata in locale aggiungete
+-- qui i luoghi, sugli edifici veri (alfa, beta…), indicando il piano con floor_id.
 
 -- Un evento di esempio tra una settimana, già pubblicato, per vedere la home piena.
 -- Senza edificio: riguarda tutto il campus.
@@ -63,13 +63,13 @@ insert into public.events (campus_id, building_id, title, description, spot, sta
 
 -- ...e cinque luoghi nuovi, da controllare di persona. L'ultimo l'ha inserito il moderatore
 -- stesso: non può verificarlo lui (quattro occhi), serve un altro moderatore.
--- I piani a cui stanno (un luogo può stare solo a un piano che l'edificio ha).
-insert into public.building_floors (building_id, level) values
-  ('zeta', 0), ('delta', 1), ('alfa', 0), ('eta', 0)
-on conflict do nothing;
-insert into public.places (category_id, building_id, name, room_code, floor, description, entered_by) values
-  ('microwave', 'zeta', 'Microwave', null, 0, 'Next to the vending machines by the main entrance.', '5eed0000-0000-4000-8000-00000000000c'),
-  ('study-room', 'delta', 'Study room 1.3', '1.3', 1, 'Quiet room, about 24 seats.', '5eed0000-0000-4000-8000-00000000000c'),
+-- Il piano si indica per nome con private.floor_id (20261209174000_place_helpers.sql): se il
+-- nome è sbagliato il reset si ferma con un errore. on conflict: se uno di questi luoghi esiste
+-- già davvero (stesso piano e stesso nome, da una migrazione), l'esempio si salta.
+insert into public.places (category_id, building_id, name, room_code, floor_id, description, entered_by) values
+  ('microwave', 'zeta', 'Microwave', null, private.floor_id('zeta', 'Zeta A'), 'Next to the vending machines by the main entrance.', '5eed0000-0000-4000-8000-00000000000c'),
+  ('study-room', 'delta', 'Study room 1.3', '1.3', private.floor_id('delta', 'Delta AULE 1'), 'Quiet room, about 24 seats.', '5eed0000-0000-4000-8000-00000000000c'),
   ('smoking', 'beta', 'Smoking area', null, null, 'Outside, north side, past the bike racks.', '5eed0000-0000-4000-8000-00000000000c'),
-  ('vending', 'alfa', 'Vending machines', null, 0, 'In the hall, left of the stairs.', '5eed0000-0000-4000-8000-00000000000c'),
-  ('water-dispenser', 'eta', 'Water dispenser', null, 0, 'By the lifts.', '5eed0000-0000-4000-8000-00000000000a');
+  ('vending', 'alfa', 'Vending machines', null, private.floor_id('alfa', 'Alfa 0'), 'In the hall, left of the stairs.', '5eed0000-0000-4000-8000-00000000000c'),
+  ('water-dispenser', 'eta', 'Water dispenser', null, private.floor_id('eta', 'Eta 0'), 'By the lifts.', '5eed0000-0000-4000-8000-00000000000a')
+on conflict do nothing;

@@ -46,7 +46,12 @@ export type Place = {
   building_id: string;
   name: string;
   room_code: string | null;
+  /** Il livello del piano (0 = piano terra); `null` = all'aperto. Lo ricava il database da `floor_id`. */
   floor: number | null;
+  /** Il piano su cui sta (`building_floors.id`): due piani possono avere lo stesso livello. */
+  floor_id: number | null;
+  /** Il nome del piano sui cartelli, es. 'BAS 0'; `null` = all'aperto. */
+  building_floor: { label: string | null } | null;
   description: string | null;
 };
 
@@ -105,7 +110,8 @@ export type PlaceWithCategory = Place & {
 
 /** Un piano di un edificio (tabella `building_floors`). */
 export type BuildingFloor = {
-  /** 0 = piano terra, -1 = interrato. */
+  id: number;
+  /** 0 = piano terra, -1 = interrato. Più piani possono avere lo stesso livello (es. 'Alfa 0' e 'BAS 0'). */
   level: number;
   /** Come lo chiamano i cartelli, es. 'ZETA B'; `null` = si usa il numero. */
   label: string | null;
@@ -122,7 +128,7 @@ export type BuildingWithPlaces = Building & {
   campusAddress: string | null;
   /** URL pubblico della foto dell'edificio; `null` se non ce l'ha ancora. */
   photoUrl: string | null;
-  /** I piani dal più basso. */
+  /** I piani dal più basso (a parità di livello, per nome). */
   floors: BuildingFloor[];
   /** I luoghi dal piano più basso (quelli all'aperto, senza piano, per primi). */
   places: PlaceWithCategory[];
