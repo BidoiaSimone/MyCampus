@@ -135,6 +135,7 @@ function NoEvents({ onPress }: { onPress: () => void }) {
 const styles = StyleSheet.create({
   section: {
     gap: 8,
+    marginBottom: 4,
   },
   header: {
     flexDirection: 'row',
@@ -160,10 +161,11 @@ const styles = StyleSheet.create({
     gap: 10,
     padding: 16,
     borderRadius: 24,
-    shadowOpacity: 0.3,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 6,
+    // Ombra leggera: quella di prima copriva le scorciatoie subito sotto.
+    shadowOpacity: 0.12,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 2,
   },
   row: {
     flexDirection: 'row',
@@ -193,7 +195,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontFamily: Fonts.bold,
-    fontSize: 20,
+    fontSize: 21,
     letterSpacing: -0.2,
   },
   place: {
@@ -210,8 +212,8 @@ const styles = StyleSheet.create({
   },
   placeText: {
     flexShrink: 1,
-    fontFamily: Fonts.regular,
-    fontSize: 14,
+    fontFamily: Fonts.medium,
+    fontSize: 15,
   },
   arrow: {
     width: 36,

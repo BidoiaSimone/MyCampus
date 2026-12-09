@@ -10,7 +10,7 @@ import type { CampusEvent, EventBuilding, NewEvent } from './types';
  * pubblica un moderatore (vedi la migrazione event_proposals).
  */
 const BUILDING_COLUMNS = 'id, name, map_color_light, map_color_dark';
-const EVENT_COLUMNS = `id, title, description, starts_at, ends_at, spot, is_published, building:buildings(${BUILDING_COLUMNS}), place:places(building:buildings(${BUILDING_COLUMNS}))`;
+export const EVENT_COLUMNS = `id, title, description, starts_at, ends_at, spot, is_published, building:buildings(${BUILDING_COLUMNS}), place:places(building:buildings(${BUILDING_COLUMNS}))`;
 
 type BuildingRow = {
   id: string;
@@ -19,7 +19,7 @@ type BuildingRow = {
   map_color_dark: string | null;
 };
 
-type EventRow = {
+export type EventRow = {
   id: string;
   title: string;
   description: string | null;
@@ -60,7 +60,7 @@ export function toCampusEvent(row: EventRow): CampusEvent {
  * Gli eventi non ancora finiti: quelli che finiscono da adesso in poi, o che (senza fine)
  * cominciano da adesso in poi. Il valore va tra virgolette perché contiene `:` e `.`.
  */
-function notOverFilter(now: Date): string {
+export function notOverFilter(now: Date): string {
   const iso = `"${now.toISOString()}"`;
   return `ends_at.gte.${iso},and(ends_at.is.null,starts_at.gte.${iso})`;
 }

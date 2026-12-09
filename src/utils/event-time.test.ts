@@ -9,6 +9,7 @@ import {
   shortDay,
   startOfWeek,
   startsIn,
+  timeAgo,
   timeRange,
   upcomingWeeks,
   weekRange,
@@ -136,5 +137,20 @@ describe('weeks', () => {
     const [thisWeek] = upcomingWeeks(now, 1);
     const long = { startsAt: iso(at(5, 10)), endsAt: iso(at(8, 18)) };
     expect(isInWeek(long, thisWeek, now)).toBe(true);
+  });
+});
+
+describe('timeAgo', () => {
+  it('counts minutes and hours on the same day', () => {
+    expect(timeAgo(at(7, 12, 29), now)).toBe('1 min ago');
+    expect(timeAgo(new Date(now.getTime() - 20 * 1000), now)).toBe('just now');
+    expect(timeAgo(at(7, 10, 15), now)).toBe('2 h ago');
+  });
+
+  it('uses days after midnight, then the date', () => {
+    expect(timeAgo(at(6, 23), now)).toBe('yesterday');
+    expect(timeAgo(at(4, 9), now)).toBe('3 days ago');
+    expect(timeAgo(at(1, 9), now)).toBe('6 days ago');
+    expect(timeAgo(new Date(2026, 10, 30, 9), now)).toBe('Mon 30 Nov');
   });
 });

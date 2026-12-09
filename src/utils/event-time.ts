@@ -160,3 +160,15 @@ export function isInWeek(event: Timed, week: EventWeek, now: Date): boolean {
   const shown = start < startOfWeek(now) ? now : start;
   return shown >= week.start && shown < week.end;
 }
+
+/** Da quanto aspetta una proposta: 'just now', '25 min ago', '2 h ago', 'yesterday', '3 days ago'. */
+export function timeAgo(date: Date, now: Date): string {
+  const passed = now.getTime() - date.getTime();
+  if (passed < MINUTE) return 'just now';
+  if (passed < HOUR) return `${Math.floor(passed / MINUTE)} min ago`;
+  const days = daysBetween(date, now);
+  if (days === 0) return `${Math.floor(passed / HOUR)} h ago`;
+  if (days === 1) return 'yesterday';
+  if (days < 7) return `${days} days ago`;
+  return shortDate(date);
+}
