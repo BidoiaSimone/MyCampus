@@ -1,4 +1,5 @@
 import { Skeleton } from 'panelui-native/components/skeleton';
+import type { ReactNode } from 'react';
 import { Typography } from 'panelui-native/components/typography';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -11,13 +12,16 @@ type HomeHeaderProps = {
   campusName: string | null | undefined;
   displayName?: string | null;
   onProfilePress: () => void;
+  /** Prima dell'avatar, es. lo scudo "To review" dei moderatori. */
+  actions?: ReactNode;
 };
 
 /**
- * Intestazione della home: icona dell'app, il nome del campus scelto e l'avatar del profilo.
+ * Intestazione della home: icona dell'app, il nome del campus scelto e l'avatar del profilo
+ * (per i moderatori, prima dell'avatar, lo scudo "To review").
  * Il nome si legge soltanto: il campus si cambia dal profilo.
  */
-export function HomeHeader({ campusName, displayName, onProfilePress }: HomeHeaderProps) {
+export function HomeHeader({ campusName, displayName, onProfilePress, actions }: HomeHeaderProps) {
   const insets = useSafeAreaInsets();
 
   return (
@@ -42,7 +46,10 @@ export function HomeHeader({ campusName, displayName, onProfilePress }: HomeHead
           )}
         </View>
       </View>
-      <ProfileButton name={displayName} onPress={onProfilePress} />
+      <View className="flex-row items-center gap-2">
+        {actions}
+        <ProfileButton name={displayName} onPress={onProfilePress} />
+      </View>
     </View>
   );
 }

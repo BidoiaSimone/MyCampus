@@ -123,6 +123,10 @@ export const Colors = {
     onEventChoiceActive: '#FFFFFF',
     eventSuccess: '#FFC93C',
     onEventSuccess: '#1E1B4B',
+    // Revisione dei moderatori: Reject rosso tenue; la riga di una proposta approvata verde tenue.
+    reviewReject: '#FDECEA',
+    onReviewReject: '#B42318',
+    reviewChecked: '#E7F6EC',
   },
   dark: {
     primary: '#A5B4FC',
@@ -222,6 +226,9 @@ export const Colors = {
     onEventChoiceActive: '#1E1B4B',
     eventSuccess: '#FFC93C',
     onEventSuccess: '#1E1B4B',
+    reviewReject: '#3B1D1B',
+    onReviewReject: '#FDA29B',
+    reviewChecked: '#16301F',
   },
 } as const;
 

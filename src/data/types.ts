@@ -163,3 +163,28 @@ export type NewEvent = {
   buildingId: string | null;
   spot: string | null;
 };
+
+/** Un luogo nuovo da controllare di persona (revisione dei moderatori). */
+export type ReviewPlace = {
+  id: string;
+  name: string;
+  roomCode: string | null;
+  floor: number | null;
+  description: string | null;
+  /** Quando è stato inserito (ISO). */
+  createdAt: string;
+  /** Il nome di chi l'ha inserito, se si sa. */
+  enteredBy: string | null;
+  /** L'ha inserito chi guarda: non può verificarlo lui (quattro occhi). */
+  enteredByMe: boolean;
+  category: { id: string; label: string; icon: string | null } | null;
+  building: EventBuilding;
+};
+
+/** Un evento proposto da approvare (revisione dei moderatori). */
+export type ReviewEvent = CampusEvent & {
+  /** Quando è stato proposto (ISO). */
+  createdAt: string;
+  /** Il nome di chi l'ha proposto, se si sa. */
+  proposedBy: string | null;
+};

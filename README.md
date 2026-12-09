@@ -144,6 +144,13 @@ Il percorso nell'app: presentazione (solo al primo avvio) → scelta *registrati
   ```
 
 - **Promuovere un moderatore** (da admin, dall'app): `supabase.rpc('set_user_role', { target_user: '<id>', new_role: 'moderator' })`.
+- **Account di prova in locale:** `bun run db:reset` crea, dal seed, tre account già sul campus scientifico (solo nel database locale, mai in cloud):
+
+  | Email | Password | Ruolo |
+  | --- | --- | --- |
+  | `moderatore@mycampus.test` | `mycampus-moderatore` | moderatore: nella home ha lo scudo *To review* |
+  | `studente@mycampus.test` | `mycampus-studente` | studente: ha già due eventi proposti in attesa |
+  | `team@mycampus.test` | `mycampus-team` | admin: ha inserito i luoghi da controllare |
 
 ## Il campus dell'utente
 

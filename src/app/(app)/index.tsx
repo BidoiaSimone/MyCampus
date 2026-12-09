@@ -10,16 +10,19 @@ import { HomeHeader } from '@/components/home-header';
 import { InlineError } from '@/components/inline-error';
 import { NextEvent } from '@/components/next-event';
 import { NoCampus } from '@/components/no-campus';
+import { ReviewButton } from '@/components/review-button';
 import { SearchLauncher } from '@/components/search-launcher';
 import { ShortcutGrid } from '@/components/shortcut-grid';
 import { fetchCampuses } from '@/data/campuses';
 import { fetchCategories } from '@/data/places';
 import { useAsync } from '@/hooks/use-async';
 import { useProfile } from '@/hooks/use-profile';
+import { canReview } from '@/utils/roles';
 import { HOME_SHORTCUTS, pickShortcutCategories } from '@/utils/shortcuts';
 
 /**
- * Home, tutta in una schermata senza scorrere: in alto icona dell'app, campus e profilo; al
+ * Home, tutta in una schermata senza scorrere: in alto icona dell'app, campus e profilo (e per
+ * moderatori e admin lo scudo "To review"); al
  * centro la mappa (è un pulsante che apre quella grande) e sotto il prossimo evento del campus;
  * in basso, dove arriva il pollice, le quattro scorciatoie e la ricerca guidata.
  * Senza un campus scelto mostra solo l'invito a sceglierlo.
@@ -43,6 +46,11 @@ export default function HomeScreen() {
         campusName={campusName}
         displayName={profile?.display_name}
         onProfilePress={() => router.push('/profile')}
+        actions={
+          profile?.campus_id && canReview(profile.role) ? (
+            <ReviewButton campusId={profile.campus_id} onPress={() => router.push('/review')} />
+          ) : null
+        }
       />
       <AsyncView status={status} data={profile} error={error} retry={retry}>
         {(data) =>
