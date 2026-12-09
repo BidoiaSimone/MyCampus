@@ -1,4 +1,4 @@
-import { ChevronLeft, MapPin } from 'lucide-react-native';
+import { ChevronLeft, Layers, MapPin } from 'lucide-react-native';
 import { AnimatedPressable } from 'panelui-native/primitives/animated-pressable';
 import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -16,6 +16,13 @@ type BuildingHeroProps = {
   /** `undefined` mentre l'edificio si carica. */
   building: BuildingWithPlaces | undefined;
   onBack: () => void;
+  /**
+   * Una riga al posto dell'indirizzo, con l'icona dei piani (es. '11 levels · 15 floors').
+   * Senza: l'indirizzo con il campus.
+   */
+  detail?: string;
+  /** `false`: niente spazio sotto per la foto (la schermata dei piani). Di base `true`. */
+  withPhoto?: boolean;
 };
 
 /**
@@ -23,12 +30,14 @@ type BuildingHeroProps = {
  * testo del suo pin (nello stesso colore della mappa) e l'indirizzo con il campus.
  * Sotto lascia spazio alla foto, che sta a cavallo tra l'indaco e il fondo grigio.
  * Sostituisce la barra della Stack (la schermata ha `headerShown: false`), come nel profilo.
+ * La usano anche i piani dell'edificio: con `detail` al posto dell'indirizzo e senza la foto.
  */
-export function BuildingHero({ building, onBack }: BuildingHeroProps) {
+export function BuildingHero({ building, onBack, detail, withPhoto = true }: BuildingHeroProps) {
   const insets = useSafeAreaInsets();
   const theme = useTheme();
   const address = building?.address ?? building?.campusAddress;
-  const where = [address, building?.campusName].filter(Boolean).join(' · ');
+  const where = detail ?? [address, building?.campusName].filter(Boolean).join(' · ');
+  const WhereIcon = detail ? Layers : MapPin;
 
   return (
     <View
@@ -37,7 +46,7 @@ export function BuildingHero({ building, onBack }: BuildingHeroProps) {
         {
           backgroundColor: theme.buildingHero,
           paddingTop: insets.top + 4,
-          paddingBottom: BUILDING_PHOTO_RISE + 16,
+          paddingBottom: withPhoto ? BUILDING_PHOTO_RISE + 16 : BUILDING_SHEET_OVERLAP + 22,
         },
       ]}>
       <AnimatedPressable
@@ -76,7 +85,7 @@ export function BuildingHero({ building, onBack }: BuildingHeroProps) {
           </View>
           {where ? (
             <View style={styles.whereRow}>
-              <MapPin size={14} color={theme.buildingHeroMuted} strokeWidth={2} />
+              <WhereIcon size={14} color={theme.buildingHeroMuted} strokeWidth={2} />
               <Text numberOfLines={2} style={[styles.where, { color: theme.buildingHeroMuted }]}>
                 {where}
               </Text>

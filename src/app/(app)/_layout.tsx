@@ -53,6 +53,8 @@ function AppStack() {
       <Stack.Screen name="map" options={{ headerShown: false }} />
       {/* Edificio: il blocco indaco con nome, indirizzo e la foto a cavallo. */}
       <Stack.Screen name="building/[id]/index" options={{ headerShown: false }} />
+      {/* Piani: lo stesso blocco indaco, con la pulsantiera dei livelli. */}
+      <Stack.Screen name="building/[id]/floors" options={{ headerShown: false }} />
       {/* Eventi e "New event": il blocco indaco con il titolo giallo, come la ricerca. */}
       <Stack.Screen name="events/index" options={{ headerShown: false }} />
       <Stack.Screen name="events/new" options={{ headerShown: false }} />
