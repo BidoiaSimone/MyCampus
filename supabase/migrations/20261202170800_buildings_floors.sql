@@ -14,8 +14,11 @@
 -- label: il nome sui cartelli quando l'edificio chiama i piani con una lettera (es. 'ZETA B').
 --        null se i cartelli usano il numero: l'app lo calcola da level (src/utils/format-floor.ts).
 --
--- on conflict: se un piano è già stato creato a mano dalla dashboard, la migrazione non fallisce
--- (e non sovrascrive quello che c'è).
+-- Più piani possono avere lo stesso level (es. 'Alfa 0' e 'BAS 0'): li distingue label
+-- (20261202170700_floors_same_level.sql).
+--
+-- on conflict: se un piano con lo stesso nome è già stato creato a mano dalla dashboard,
+-- la migrazione non fallisce (e non sovrascrive quello che c'è).
 
 insert into public.building_floors (building_id, level, label) values
   ('alfa', -1, 'Alfa -1'),
@@ -60,8 +63,6 @@ insert into public.building_floors (building_id, level, label) values
   ('eta', 0, 'Eta 0'),
   ('eta', 1, 'Eta 1'),
   ('residenza', 0, 'Residenza Universitaria 0')
-
-
-on conflict (building_id, level) do nothing;
+on conflict do nothing;
 
 

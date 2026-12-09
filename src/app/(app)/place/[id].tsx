@@ -8,7 +8,7 @@ import { fetchPlace } from '@/data/places';
 import { useAsync } from '@/hooks/use-async';
 import { useTheme } from '@/hooks/use-theme';
 import { FontSize, Fonts, Radius, Spacing } from '@/theme';
-import { formatFloor } from '@/utils/format-floor';
+import { placeFloorName } from '@/utils/format-floor';
 
 /** Scheda di un luogo. */
 export default function PlaceScreen() {
@@ -32,7 +32,7 @@ export default function PlaceScreen() {
 
             <View style={[styles.box, { backgroundColor: theme.surface, borderColor: theme.border }]}>
               <Row label="Building" value={p.building.name} />
-              <Row label="Floor" value={formatFloor(p.floor)} />
+              <Row label="Floor" value={placeFloorName(p)} />
               <Row label="Room" value={p.room_code} />
             </View>
 

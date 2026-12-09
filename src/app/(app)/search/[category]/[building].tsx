@@ -6,7 +6,7 @@ import { OptionCard } from '@/components/option-card';
 import { OptionList } from '@/components/option-list';
 import { ALL_BUILDINGS, fetchPlaces } from '@/data/places';
 import { useAsync } from '@/hooks/use-async';
-import { formatFloor } from '@/utils/format-floor';
+import { placeFloorName } from '@/utils/format-floor';
 
 /**
  * Ricerca guidata, passo 3: quale luogo?
@@ -36,7 +36,7 @@ export default function PlacesScreen() {
             renderItem={(place) => (
               <OptionCard
                 title={place.name}
-                subtitle={[all ? place.building.name : null, place.room_code, formatFloor(place.floor)]
+                subtitle={[all ? place.building.name : null, place.room_code, placeFloorName(place)]
                   .filter(Boolean)
                   .join(' · ')}
                 onPress={() => router.push({ pathname: '/place/[id]', params: { id: place.id } })}
