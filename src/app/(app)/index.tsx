@@ -8,6 +8,7 @@ import { AsyncView } from '@/components/async-view';
 import { CampusMapPreview } from '@/components/campus-map-preview';
 import { HomeHeader } from '@/components/home-header';
 import { InlineError } from '@/components/inline-error';
+import { NextEvent } from '@/components/next-event';
 import { NoCampus } from '@/components/no-campus';
 import { SearchLauncher } from '@/components/search-launcher';
 import { ShortcutGrid } from '@/components/shortcut-grid';
@@ -19,8 +20,8 @@ import { HOME_SHORTCUTS, pickShortcutCategories } from '@/utils/shortcuts';
 
 /**
  * Home, tutta in una schermata senza scorrere: in alto icona dell'app, campus e profilo; al
- * centro la mappa (è un pulsante che apre quella grande); in basso, dove arriva il pollice,
- * le quattro scorciatoie e la ricerca guidata.
+ * centro la mappa (è un pulsante che apre quella grande) e sotto il prossimo evento del campus;
+ * in basso, dove arriva il pollice, le quattro scorciatoie e la ricerca guidata.
  * Senza un campus scelto mostra solo l'invito a sceglierlo.
  */
 export default function HomeScreen() {
@@ -85,6 +86,8 @@ function CampusHome({ campusId }: { campusId: string }) {
         onOpen={() => router.push('/map')}
         className="flex-1 rounded-3xl"
       />
+
+      <NextEvent campusId={campusId} onOpenEvents={() => router.push('/events')} />
 
       {categories.status === 'error' ? (
         <InlineError message="Couldn’t load the shortcuts." onRetry={categories.retry} />

@@ -127,3 +127,39 @@ export type BuildingWithPlaces = Building & {
   /** I luoghi dal piano più basso (quelli all'aperto, senza piano, per primi). */
   places: PlaceWithCategory[];
 };
+
+/** L'edificio di un evento, con il colore del suo pin per il pallino accanto al nome. */
+export type EventBuilding = {
+  id: string;
+  name: string;
+  colorLight: string | null;
+  colorDark: string | null;
+};
+
+/** Un evento del campus (tabella `events`). Le date sono stringhe ISO, come le dà Supabase. */
+export type CampusEvent = {
+  id: string;
+  title: string;
+  description: string | null;
+  startsAt: string;
+  /** `null`: si sa solo quando comincia. */
+  endsAt: string | null;
+  /** Il punto preciso scritto a mano, es. 'Atrium'; `null` se non c'è. */
+  spot: string | null;
+  /** `false`: è una proposta che un moderatore deve ancora approvare. */
+  isPublished: boolean;
+  /** `null`: l'evento riguarda tutto il campus. */
+  building: EventBuilding | null;
+};
+
+/** Quello che serve per proporre un evento (modulo "New event"). */
+export type NewEvent = {
+  campusId: string;
+  title: string;
+  description: string | null;
+  startsAt: Date;
+  endsAt: Date | null;
+  /** `null`: tutto il campus. */
+  buildingId: string | null;
+  spot: string | null;
+};
