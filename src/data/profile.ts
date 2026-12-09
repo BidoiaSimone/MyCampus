@@ -11,7 +11,8 @@ import type { Profile, ProfileChanges } from './types';
  */
 const PROFILE_COLUMNS = 'id, display_name, language, notify_by_email, role, campus_id';
 
-async function currentUserId(): Promise<string> {
+/** L'id di chi ha fatto l'accesso; senza una sessione valida la chiude e rilancia l'errore. */
+export async function currentUserId(): Promise<string> {
   const { data: claims, error } = await supabase.auth.getClaims();
   const userId = claims?.claims.sub;
   const problem = error ?? (userId ? undefined : new AuthFlowError('session_not_found'));
