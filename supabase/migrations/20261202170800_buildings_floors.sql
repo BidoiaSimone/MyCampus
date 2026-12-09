@@ -59,8 +59,7 @@ insert into public.building_floors (building_id, level, label) values
   ('zeta', 0, 'Zeta C'),
   ('eta', 0, 'Eta 0'),
   ('eta', 1, 'Eta 1'),
-  ('residenza', 0, 'Residenza Universitaria 0'),
-  ('', , ''),
+  ('residenza', 0, 'Residenza Universitaria 0')
 
 
 on conflict (building_id, level) do nothing;
