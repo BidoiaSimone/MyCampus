@@ -25,6 +25,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # expo lint e Jest girano con Node: la versione è quella di .nvmrc, non quella della macchina.
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
       # Stessa versione di package.json → packageManager (bun@1.4.2): se cambia lì, va cambiata qui.
       - uses: oven-sh/setup-bun@v2
         with:
