@@ -13,8 +13,9 @@ select results_eq(
   $$ values ('Campus economico San Giobbe', 'Cannaregio 873, Fondamenta San Giobbe, 30121 Venezia') $$,
   'il campus San Giobbe esiste con il suo indirizzo');
 select results_eq(
-  $$ select num_nulls(map_light_path, map_width, map_height) from public.campuses where id = 'san-giobbe' $$,
-  array[3], 'San Giobbe non ha ancora una mappa (l''app mostra il messaggio)');
+  $$ select map_light_path, map_dark_path, map_width, map_height from public.campuses where id = 'san-giobbe' $$,
+  $$ values ('san-giobbe/light.png', 'san-giobbe/dark.png', 1440, 2560) $$,
+  'San Giobbe ha la sua mappa, chiara e scura');
 select results_eq(
   $$ select campus_id from public.buildings where id = 'bec' $$,
   array['san-giobbe'], 'la BEC sta a San Giobbe');

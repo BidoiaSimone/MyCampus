@@ -11,9 +11,9 @@ con lo stesso metodo usato per il campus scientifico.
 | L'edificio `bec` (Biblioteca di Area Economica, Cannaregio 810), senza pin né piani | stessa migrazione |
 | La ricerca guidata mostra solo gli edifici e i luoghi del campus scelto nel profilo | `src/data/places.ts`, passi 2 e 3 |
 | Test del database | `supabase/tests/database/09_san_giobbe.test.sql` |
+| La mappa chiara e scura, ricalcata dalla piantina del campus, **senza pin** e con colori provvisori | `supabase/storage/campus-maps/san-giobbe/`, `scripts/san-giobbe-map.py`, migrazione `20261211140000_san_giobbe_map.sql` |
 
-Cosa vede oggi chi sceglie San Giobbe: home con il nome del campus, mappa con il messaggio
-*There's no map for this campus yet.*, ricerca guidata con *We haven't mapped this service in
+Cosa vede oggi chi sceglie San Giobbe: home con il nome del campus, la mappa (senza pin), ricerca guidata con *We haven't mapped this service in
 any building yet.*, eventi del campus (vuoti finché non se ne propongono). Niente si rompe.
 
 Prima di questa modifica la ricerca non guardava il campus: appena San Giobbe avesse avuto dei
@@ -61,10 +61,11 @@ campus del Dipartimento di Economia https://unive.it/web/en/8029/our-campus.
 2. **Luoghi**: una migrazione per edificio, copiando l'intestazione di
    `20261209174300_epsilon_places.sql` (categorie e colonne sono le stesse); il piano si indica
    con `private.floor_id('<edificio>', '<nome del piano>')`.
-3. **Mappa**: i PNG in `supabase/storage/campus-maps/san-giobbe/light.png` e `dark.png`, poi una
-   migrazione che imposta `map_light_path`, `map_dark_path`, `map_width`, `map_height` del campus
-   e `map_x`, `map_y`, colori degli edifici (come `20261201141000_scientifico_buildings.sql`).
-   Caricamento: `bunx supabase seed buckets --linked`.
+3. **Mappa**: c'è già. I colori degli edifici sono provvisori: quelli veri si prendono dal
+   cartello con la mappa del campus e si cambiano in `GROUP_COLORS` di `scripts/san-giobbe-map.py`
+   (istruzioni in cima allo script), poi `bunx supabase seed buckets --linked`. I pin degli
+   edifici (`map_x`, `map_y`, colori del testo uguali a quelli del contorno) vanno nella migrazione
+   degli edifici, come in `20261201141000_scientifico_buildings.sql`.
 4. **Foto**: `supabase/storage/building-photos/<id edificio>/facciata.jpg` e una migrazione con
    i `photo_path` (come `20261202180000_scientifico_building_photos.sql`).
 
