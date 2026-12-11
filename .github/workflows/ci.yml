@@ -1,0 +1,87 @@
+# CI di MyCampus: parte a ogni pull request verso main e a ogni push su main.
+# Due job indipendenti, entrambi da rendere obbligatori nella protezione di main su GitHub
+# (Settings → Branches): la protezione è un'impostazione del repository, non sta in questo file.
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+# Un nuovo push sullo stesso branch annulla il giro precedente, che non serve più.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # Lint + tipi + test Jest: lo stesso `bun run check` che si lancia in locale.
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      # Stessa versione di package.json → packageManager (bun@1.4.2): se cambia lì, va cambiata qui.
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.2
+
+      # --frozen-lockfile: se bun.lock non corrisponde a package.json la CI fallisce invece di aggiornarlo.
+      - run: bun install --frozen-lockfile
+
+      # shell: bash attiva pipefail, così `tee` non nasconde un fallimento di `bun run check`.
+      - name: bun run check
+        shell: bash
+        run: bun run check 2>&1 | tee check.log
+
+      - name: Salva il log come artefatto
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: check-log
+          path: check.log
+
+  # Migrazioni da zero + test pgTAP su un Supabase temporaneo dentro la macchina della CI.
+  # Questo database nasce e muore con il job: non ha niente a che fare con il progetto in cloud
+  # (nessun `supabase link`, nessun `--linked`, nessun segreto).
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.2
+
+      # Stessa versione della CLI fissata in bun.lock (devDependency `supabase`).
+      # Qui non si fa `bun install`: gli script `db:*` usano la CLI installata da questa action.
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.122.1
+
+      # -x esclude i container che i test non usano, per avviare prima e scaricare meno immagini:
+      # studio (dashboard), postgres-meta (serve solo a studio), mailpit (email), imgproxy
+      # (ridimensiona immagini), edge-runtime (non abbiamo edge function), logflare e vector (log),
+      # supavisor (pooler). Restano db, gotrue (auth), postgrest, kong, realtime e storage-api:
+      # le migrazioni creano bucket e policy su storage.objects e i test 02, 05 e 06 li controllano.
+      - name: supabase start
+        run: supabase start -x studio,postgres-meta,mailpit,imgproxy,edge-runtime,logflare,vector,supavisor
+
+      - name: bun run db:reset
+        run: bun run db:reset
+
+      - name: bun run db:test
+        shell: bash
+        run: bun run db:test 2>&1 | tee db-test.log
+
+      - name: Salva il log dei test pgTAP come artefatto
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: db-test-log
+          path: db-test.log
