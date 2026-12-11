@@ -21,8 +21,9 @@ const SAVE_ERROR = 'Couldn’t save. Check your connection and try again.';
  * Schermata in cui si cambia davvero il campus, in due passi: si sceglie dalla lista, poi si
  * conferma il passaggio "da → a". Chi non aveva ancora un campus salta la conferma.
  * Si apre solo dal profilo. È una schermata normale (non uno sheet) e i campus si possono solo
- * toccare: niente si trascina o si sposta. Salvando si torna indietro e il profilo condiviso
- * (useProfile) aggiorna subito home e mappa.
+ * toccare: niente si trascina o si sposta. Salvando si torna dritti alla home (non al profilo
+ * da cui si era partiti), che col profilo condiviso (useProfile) mostra già il nuovo campus.
+ * "Keep current campus" invece torna semplicemente indietro.
  */
 export default function ChangeCampusScreen() {
   const { profile, update } = useProfile();
@@ -50,7 +51,9 @@ export default function ChangeCampusScreen() {
     setSaving(true);
     try {
       await update({ campus_id: pickedId });
-      router.back();
+      // Chiude cambio campus e profilo in un colpo solo e torna alla home ('/'): se la home
+      // non fosse nella pila, dismissTo la apre al posto di questa schermata.
+      router.dismissTo('/');
     } catch {
       setError(SAVE_ERROR);
       setSaving(false);

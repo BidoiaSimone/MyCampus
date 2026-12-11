@@ -69,9 +69,9 @@ select is(
 select is_empty(
   $$ select 1 from public.events where id = '00000000-0000-0000-0000-0000000000e2' $$,
   'un moderatore rifiuta (cancella) una proposta');
-select isnt_empty(
+select is_empty(
   $$ select 1 from public.events where id = '00000000-0000-0000-0000-0000000000e3' $$,
-  'un moderatore non cancella un evento già pubblico');
+  'un moderatore cancella anche un evento già pubblico (migrazione news)');
 select is(
   (select is_verified from public.places where id = '00000000-0000-0000-0000-0000000000f1'),
   false, 'il luogo approvato e poi annullato torna da verificare');

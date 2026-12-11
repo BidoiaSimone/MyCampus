@@ -58,10 +58,27 @@ function AppStack() {
       {/* Eventi e "New event": il blocco indaco con il titolo giallo, come la ricerca. */}
       <Stack.Screen name="events/index" options={{ headerShown: false }} />
       <Stack.Screen name="events/new" options={{ headerShown: false }} />
+      {/* Pagina di un evento e News: stesso blocco indaco con il titolo giallo. */}
+      <Stack.Screen name="events/[id]" options={{ headerShown: false }} />
+      <Stack.Screen name="news/index" options={{ headerShown: false }} />
+      <Stack.Screen name="news/[id]" options={{ headerShown: false }} />
       {/* "To review": esiste solo per moderatori e admin. Per gli altri la rotta non c'è
             (la navigazione e basta: i permessi veri li controlla il database). */}
       <Stack.Protected guard={canReview(profile?.role)}>
         <Stack.Screen name="review/index" options={{ headerShown: false }} />
+        {/* La revisione di un luogo o di un evento: modale a tutta altezza, si chiude in basso. */}
+        <Stack.Screen
+          name="review/item"
+          options={{
+            presentation: 'modal',
+            headerShown: false,
+            contentStyle: { backgroundColor: theme.eventSheet },
+          }}
+        />
+        {/* "Post news": le news le pubblicano solo moderatori e admin. */}
+        <Stack.Screen name="news/new" options={{ headerShown: false }} />
+        {/* Conferma per cancellare un evento o una news, dalla loro pagina. */}
+        <Stack.Screen name="delete" options={sheet} />
       </Stack.Protected>
       {/* Sheet di conferma: alti quanto il loro contenuto. */}
       <Stack.Screen name="sign-out" options={sheet} />

@@ -7,7 +7,8 @@ import type { CampusEvent, EventBuilding, NewEvent } from './types';
  * Gli eventi del campus (tabella `events`).
  * Le policy RLS lasciano leggere gli eventi pubblicati, le proprie proposte e (ai moderatori)
  * tutto. Chiunque abbia fatto l'accesso può proporre un evento: nasce non pubblicato e lo
- * pubblica un moderatore (vedi la migrazione event_proposals).
+ * pubblica un moderatore (vedi la migrazione event_proposals). Quello creato da un moderatore
+ * nasce già pubblicato: lo decide il database (migrazione 20261211160000_news.sql).
  */
 const BUILDING_COLUMNS = 'id, name, map_color_light, map_color_dark';
 export const EVENT_COLUMNS = `id, title, description, starts_at, ends_at, spot, is_published, building:buildings(${BUILDING_COLUMNS}), place:places(building:buildings(${BUILDING_COLUMNS}))`;
@@ -92,6 +93,17 @@ export async function fetchNextEvent(campusId: string): Promise<CampusEvent | nu
   return next ?? null;
 }
 
+/** Un evento (anche una propria proposta); `null` se non esiste o non si può vedere. */
+export async function fetchEvent(id: string): Promise<CampusEvent | null> {
+  const { data, error } = await supabase
+    .from('events')
+    .select(EVENT_COLUMNS)
+    .eq('id', id)
+    .maybeSingle();
+  if (error) throw error;
+  return data ? toCampusEvent(data as unknown as EventRow) : null;
+}
+
 /** Le proposte di chi ha fatto l'accesso che un moderatore deve ancora approvare. */
 export async function fetchMyProposals(campusId: string): Promise<CampusEvent[]> {
   const userId = await currentUserId();
@@ -107,7 +119,10 @@ export async function fetchMyProposals(campusId: string): Promise<CampusEvent[]>
   return ((data ?? []) as unknown as EventRow[]).map(toCampusEvent);
 }
 
-/** Propone un evento: lo salva non pubblicato e restituisce com'è stato salvato. */
+/**
+ * Salva un evento e lo restituisce com'è stato salvato: per uno studente è una proposta non
+ * pubblicata, per un moderatore è già pubblicato (`isPublished` dice quale dei due).
+ */
 export async function proposeEvent(event: NewEvent): Promise<CampusEvent> {
   const { data, error } = await supabase
     .from('events')
@@ -124,4 +139,14 @@ export async function proposeEvent(event: NewEvent): Promise<CampusEvent> {
     .single();
   if (error) throw error;
   return toCampusEvent(data as unknown as EventRow);
+}
+
+/**
+ * Cancella un evento, anche già pubblicato (solo moderatori e admin: per gli altri il database
+ * non cancella niente). Se non è stato cancellato niente, dà errore.
+ */
+export async function deleteEvent(eventId: string): Promise<void> {
+  const { data, error } = await supabase.from('events').delete().eq('id', eventId).select('id');
+  if (error) throw error;
+  if (!data?.length) throw new Error('The event was not deleted.');
 }
