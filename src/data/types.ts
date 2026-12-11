@@ -53,6 +53,10 @@ export type Place = {
   /** Il nome del piano sui cartelli, es. 'BAS 0'; `null` = all'aperto. */
   building_floor: { label: string | null } | null;
   description: string | null;
+  /** `true`: un moderatore l'ha controllato di persona (verify_place). */
+  is_verified: boolean;
+  /** Quando è stato controllato (ISO); `null` se non lo è ancora. */
+  verified_at: string | null;
 };
 
 /** Un luogo con il nome del suo edificio (passo 3 della ricerca, anche con tutti gli edifici). */
@@ -193,4 +197,35 @@ export type ReviewEvent = CampusEvent & {
   createdAt: string;
   /** Il nome di chi l'ha proposto, se si sa. */
   proposedBy: string | null;
+};
+
+/**
+ * Una news del campus (tabella `news`): la scrivono i moderatori, la leggono tutti.
+ * Luogo e data sono facoltativi; i giorni sono stringhe 'YYYY-MM-DD', come le dà Supabase.
+ */
+export type CampusNews = {
+  id: string;
+  title: string;
+  description: string;
+  /** `null`: la news non riguarda un edificio preciso. */
+  building: EventBuilding | null;
+  /** Il punto preciso nell'edificio, es. 'Library, ground floor'. */
+  spot: string | null;
+  /** Il giorno, o il primo giorno; `null`: la news non ha una data. */
+  startsOn: string | null;
+  /** L'ultimo giorno, per le news di più giorni; `null`: un giorno solo (o nessuno). */
+  endsOn: string | null;
+  /** Quando è stata pubblicata (ISO). */
+  createdAt: string;
+};
+
+/** Quello che serve per pubblicare una news (modulo "Post news", solo moderatori). */
+export type NewNews = {
+  campusId: string;
+  title: string;
+  description: string;
+  buildingId: string | null;
+  spot: string | null;
+  startsOn: Date | null;
+  endsOn: Date | null;
 };

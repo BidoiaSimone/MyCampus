@@ -5,6 +5,20 @@
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const FULL_MONTHS = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
 
 const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
@@ -39,6 +53,28 @@ export function timeRange(start: Date, end: Date | null): string {
 /** 'Mon 7 Dec'. */
 export function shortDate(date: Date): string {
   return `${WEEKDAYS[date.getDay()].slice(0, 3)} ${date.getDate()} ${MONTHS[date.getMonth()]}`;
+}
+
+/** 'Friday 12 December': il giorno per intero, nella pagina di un evento o di una news. */
+export function longDate(date: Date): string {
+  return `${WEEKDAYS[date.getDay()]} ${date.getDate()} ${FULL_MONTHS[date.getMonth()]}`;
+}
+
+/** 'DEC': il mese corto in maiuscolo, per il calendarietto della pagina evento. */
+export function monthTag(date: Date): string {
+  return MONTHS[date.getMonth()].toUpperCase();
+}
+
+/**
+ * Da un giorno all'altro: '15 – 19 Dec', oppure '29 Dec – 2 Jan' a cavallo di due mesi.
+ * Con `weekdays`: 'Mon 15 – Fri 19 Dec'.
+ */
+export function dayRange(from: Date, to: Date, weekdays = false): string {
+  const day = (date: Date) =>
+    weekdays ? `${WEEKDAYS[date.getDay()].slice(0, 3)} ${date.getDate()}` : `${date.getDate()}`;
+  const end = `${day(to)} ${MONTHS[to.getMonth()]}`;
+  const sameMonth = from.getMonth() === to.getMonth() && from.getFullYear() === to.getFullYear();
+  return sameMonth ? `${day(from)} – ${end}` : `${day(from)} ${MONTHS[from.getMonth()]} – ${end}`;
 }
 
 /** Il giorno nell'etichetta gialla: 'Today', 'Tomorrow', 'Wed 9', poi 'Wed 16 Dec'. */

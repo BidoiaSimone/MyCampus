@@ -51,6 +51,7 @@ export default function BuildingPlacesScreen() {
                   ]
                     .filter(Boolean)
                     .join(' · ')}
+                  verified={place.is_verified}
                   onPress={() => router.push({ pathname: '/place/[id]', params: { id: place.id } })}
                 />
               )}

@@ -98,6 +98,31 @@ export async function fetchPendingEvents(campusId: string): Promise<ReviewEvent[
   return ((data ?? []) as unknown as ReviewEventRow[]).map(toReviewEvent);
 }
 
+/** Un luogo da controllare, per la schermata di revisione; `null` se non c'è più. */
+export async function fetchReviewPlace(placeId: string): Promise<ReviewPlace | null> {
+  const userId = await currentUserId();
+  const { data, error } = await supabase
+    .from('places')
+    .select(PLACE_COLUMNS)
+    .eq('id', placeId)
+    .eq('is_verified', false)
+    .maybeSingle();
+  if (error) throw error;
+  return data ? toReviewPlace(data as unknown as PlaceRow, userId) : null;
+}
+
+/** Un evento proposto, per la schermata di revisione; `null` se non c'è più o è già pubblico. */
+export async function fetchReviewEvent(eventId: string): Promise<ReviewEvent | null> {
+  const { data, error } = await supabase
+    .from('events')
+    .select(REVIEW_EVENT_COLUMNS)
+    .eq('id', eventId)
+    .eq('is_published', false)
+    .maybeSingle();
+  if (error) throw error;
+  return data ? toReviewEvent(data as unknown as ReviewEventRow) : null;
+}
+
 /**
  * Il numero sullo scudo della home: le proposte di eventi più i luoghi da controllare, senza
  * quelli inseriti dal moderatore stesso (non può verificarli lui).

@@ -73,3 +73,54 @@ insert into public.places (category_id, building_id, name, room_code, floor_id, 
   ('vending', 'alfa', 'Vending machines', null, private.floor_id('alfa', 'Alfa 0'), 'In the hall, left of the stairs.', '5eed0000-0000-4000-8000-00000000000c'),
   ('water-dispenser', 'eta', 'Water dispenser', null, private.floor_id('eta', 'Eta 0'), 'By the lifts.', '5eed0000-0000-4000-8000-00000000000a')
 on conflict do nothing;
+
+-- Qualche news di esempio, scritte dal moderatore di prova: una di più giorni in un edificio,
+-- una di un giorno solo e una senza luogo né data.
+insert into public.news (campus_id, building_id, spot, title, description, starts_on, ends_on, created_by, created_at) values
+  ('scientifico', 'beta', 'Library, ground floor', 'Library open until midnight (esempio)',
+   'During the exam session the library stays open until 24:00, Monday to Friday. Bring your student card: after 20:00 you need it to get in.',
+   current_date + 2, current_date + 6, '5eed0000-0000-4000-8000-00000000000a', now()),
+  ('scientifico', 'zeta', null, 'Microwaves out of order (esempio)',
+   'Maintenance on the Zeta microwaves: use the ones in Alfa for the day.',
+   current_date + 1, null, '5eed0000-0000-4000-8000-00000000000a', now() - interval '1 day'),
+  ('scientifico', null, null, 'New Wi-Fi sign-in (esempio)',
+   'From Monday eduroam asks you to sign in again with your university account.',
+   null, null, '5eed0000-0000-4000-8000-00000000000a', now() - interval '5 days');
+
+-- Altri eventi di prova, pubblicati dal moderatore, per provare la pagina evento e lo slider
+-- delle settimane: uno in corso adesso, uno senza ora di fine, alcuni nelle prossime settimane
+-- e uno lontano (sotto "Later").
+insert into public.events (campus_id, building_id, title, description, spot, starts_at, ends_at, is_published, created_by) values
+  ('scientifico', 'beta', 'Coffee & study (esempio)', 'Study together in the library hall, coffee is on us for the first hour.', 'Library hall',
+   now() - interval '30 minutes', now() + interval '1 hour 30 minutes', true, '5eed0000-0000-4000-8000-00000000000a'),
+  ('scientifico', null, 'Campus tour for new students (esempio)', 'A walk around all the buildings: where the bars, study rooms and microwaves are. Meet at the main gate.', 'Main gate',
+   date_trunc('day', now()) + interval '1 day 10 hours', null, true, '5eed0000-0000-4000-8000-00000000000a'),
+  ('scientifico', 'residenza', 'Erasmus pizza night (esempio)', 'Bring something from your country, we bring the pizza.', 'Common room',
+   date_trunc('day', now()) + interval '8 days 19 hours 30 minutes', date_trunc('day', now()) + interval '8 days 23 hours', true, '5eed0000-0000-4000-8000-00000000000a'),
+  ('scientifico', 'epsilon', 'Career day (esempio)', 'Companies and research groups present internships and thesis projects. Bring your CV.', 'Ground floor',
+   date_trunc('day', now()) + interval '15 days 9 hours', date_trunc('day', now()) + interval '15 days 17 hours', true, '5eed0000-0000-4000-8000-00000000000a'),
+  ('scientifico', 'gamma', 'Christmas concert (esempio)', 'The university choir and orchestra. Free entry until seats run out.', 'Aula Magna',
+   date_trunc('day', now()) + interval '17 days 20 hours 30 minutes', date_trunc('day', now()) + interval '17 days 22 hours', true, '5eed0000-0000-4000-8000-00000000000a'),
+  ('scientifico', 'alfa', 'Spring welcome day (esempio)', 'Welcome for the students arriving in the second semester.', 'Atrium',
+   date_trunc('day', now()) + interval '70 days 10 hours', date_trunc('day', now()) + interval '70 days 13 hours', true, '5eed0000-0000-4000-8000-00000000000a');
+
+-- Altre news di prova: una di oggi, una già passata, una lunga di più giorni, una vecchia
+-- (sotto "Earlier") e una a cavallo di due mesi.
+insert into public.news (campus_id, building_id, spot, title, description, starts_on, ends_on, created_by, created_at) values
+  ('scientifico', 'delta', null, 'Fire drill in Delta today (esempio)',
+   'Around 11:00 the alarm will ring in Delta: leave the building with the staff and wait in the car park until they say you can go back in.',
+   current_date, null, '5eed0000-0000-4000-8000-00000000000a', now() - interval '2 hours'),
+  ('scientifico', 'alfa', 'Bar', 'Alfa bar closed (esempio)',
+   'The Alfa bar was closed for cleaning. Coffee machines in Beta and Zeta were working as usual.',
+   current_date - 3, null, '5eed0000-0000-4000-8000-00000000000a', now() - interval '6 days'),
+  ('scientifico', null, null, 'Winter exam registration (esempio)',
+   'Registration for the winter exam session is open on the university portal.' || chr(10) || chr(10) ||
+   'Remember to fill in the course evaluation questionnaire first: without it the portal does not let you register. If you are an Erasmus student, check with the international office that the exam is in your learning agreement.',
+   current_date, current_date + 10, '5eed0000-0000-4000-8000-00000000000a', now() - interval '3 hours'),
+  ('scientifico', 'epsilon', 'North side', 'New bike racks next to Epsilon (esempio)',
+   'There are 40 new covered bike racks on the north side of Epsilon. Please do not lock bikes to the railings any more.',
+   null, null, '5eed0000-0000-4000-8000-00000000000a', now() - interval '12 days'),
+  ('scientifico', 'eta', 'Ground floor', 'Christmas closure (esempio)',
+   'Eta is closed over the holidays; the study rooms in Delta stay open with shorter hours.',
+   date_trunc('month', current_date + interval '1 month')::date - 4, date_trunc('month', current_date + interval '1 month')::date + 3,
+   '5eed0000-0000-4000-8000-00000000000a', now() - interval '1 day');

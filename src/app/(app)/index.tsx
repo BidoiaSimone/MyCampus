@@ -1,13 +1,14 @@
 import { router, useFocusEffect } from 'expo-router';
 import { setStatusBarStyle } from 'expo-status-bar';
 import { useCallback } from 'react';
-import { useColorScheme, View } from 'react-native';
+import { StyleSheet, Text, useColorScheme, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AsyncView } from '@/components/async-view';
 import { CampusMapPreview } from '@/components/campus-map-preview';
 import { HomeHeader } from '@/components/home-header';
 import { InlineError } from '@/components/inline-error';
+import { LatestNews } from '@/components/latest-news';
 import { NextEvent } from '@/components/next-event';
 import { NoCampus } from '@/components/no-campus';
 import { ReviewButton } from '@/components/review-button';
@@ -17,14 +18,17 @@ import { fetchCampuses } from '@/data/campuses';
 import { fetchCategories } from '@/data/places';
 import { useAsync } from '@/hooks/use-async';
 import { useProfile } from '@/hooks/use-profile';
+import { useTheme } from '@/hooks/use-theme';
+import { Fonts } from '@/theme';
 import { canReview } from '@/utils/roles';
 import { HOME_SHORTCUTS, pickShortcutCategories } from '@/utils/shortcuts';
 
 /**
  * Home, tutta in una schermata senza scorrere: in alto icona dell'app, campus e profilo (e per
- * moderatori e admin lo scudo "To review"); al
- * centro la mappa (è un pulsante che apre quella grande) e sotto il prossimo evento del campus;
- * in basso, dove arriva il pollice, le quattro scorciatoie e la ricerca guidata.
+ * moderatori e admin lo scudo "To review"); al centro la mappa (è un pulsante che apre quella
+ * grande), sotto il prossimo evento (scheda indaco) e l'ultima news (scheda gialla, uguale);
+ * in basso, dove arriva il pollice, una riga che spiega le scorciatoie, le quattro scorciatoie
+ * e la ricerca guidata.
  * Senza un campus scelto mostra solo l'invito a sceglierlo.
  */
 export default function HomeScreen() {
@@ -95,20 +99,60 @@ function CampusHome({ campusId }: { campusId: string }) {
         className="flex-1 rounded-3xl"
       />
 
-      <NextEvent campusId={campusId} onOpenEvents={() => router.push('/events')} />
+      <NextEvent
+        campusId={campusId}
+        onOpenEvents={() => router.push('/events')}
+        onOpenEvent={(id) => router.push({ pathname: '/events/[id]', params: { id } })}
+      />
 
-      {categories.status === 'error' ? (
-        <InlineError message="Couldn’t load the shortcuts." onRetry={categories.retry} />
-      ) : (
-        <ShortcutGrid
-          categories={shortcuts}
-          onPress={(category) =>
-            router.push({ pathname: '/search/[category]', params: { category: category.id } })
-          }
-        />
-      )}
+      <LatestNews
+        campusId={campusId}
+        onOpenNews={() => router.push('/news')}
+        onOpenItem={(id) => router.push({ pathname: '/news/[id]', params: { id } })}
+      />
+
+      <View className="gap-2">
+        <ShortcutsIntro />
+        {categories.status === 'error' ? (
+          <InlineError message="Couldn’t load the shortcuts." onRetry={categories.retry} />
+        ) : (
+          <ShortcutGrid
+            categories={shortcuts}
+            onPress={(category) =>
+              router.push({ pathname: '/search/[category]', params: { category: category.id } })
+            }
+          />
+        )}
+      </View>
 
       <SearchLauncher onPress={() => router.push('/search')} />
     </View>
   );
 }
+
+/** Sopra le scorciatoie: a cosa servono i bottoni e la barra qui sotto. */
+function ShortcutsIntro() {
+  const theme = useTheme();
+  return (
+    <View className="gap-0.5 px-1">
+      <Text accessibilityRole="header" style={[introStyles.title, { color: theme.text }]}>
+        Find a place on campus
+      </Text>
+      <Text style={[introStyles.text, { color: theme.textSecondary }]}>
+        Tap what you need, or search for anything else.
+      </Text>
+    </View>
+  );
+}
+
+const introStyles = StyleSheet.create({
+  title: {
+    fontFamily: Fonts.semibold,
+    fontSize: 15,
+  },
+  text: {
+    fontFamily: Fonts.regular,
+    fontSize: 12,
+    lineHeight: 17,
+  },
+});

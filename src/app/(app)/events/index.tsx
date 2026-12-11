@@ -26,7 +26,8 @@ const LATER = 'later';
  * Pagina Eventi: in alto il blocco indaco con il titolo giallo e lo slider delle settimane;
  * sotto, le proprie proposte in attesa e gli eventi della settimana scelta, divisi per giorno.
  * Il bottone giallo "New event" lo vedono tutti: un evento proposto diventa pubblico quando un
- * moderatore lo approva.
+ * moderatore lo approva (quelli dei moderatori escono subito). Toccando un evento si apre la
+ * sua pagina.
  */
 export default function EventsScreen() {
   const theme = useTheme();
@@ -182,14 +183,14 @@ function Agenda({ events, proposals, emptyText }: AgendaProps) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const days = groupByDay(events, new Date());
-  const open = (buildingId: string) =>
-    router.push({ pathname: '/building/[id]', params: { id: buildingId } });
+  const open = (eventId: string) =>
+    router.push({ pathname: '/events/[id]', params: { id: eventId } });
 
   return (
     <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 96 }]}>
-      {proposals.length > 0 ? <ProposalsSection proposals={proposals} /> : null}
+      {proposals.length > 0 ? <ProposalsSection proposals={proposals} onOpenEvent={open} /> : null}
       {days.map((day) => (
-        <EventDaySection key={day.key} day={day} onOpenBuilding={open} />
+        <EventDaySection key={day.key} day={day} onOpenEvent={open} />
       ))}
       {days.length === 0 ? (
         <View style={styles.nothing}>
@@ -211,7 +212,7 @@ function NewEventButton() {
     <AnimatedPressable
       accessibilityRole="button"
       accessibilityLabel="New event"
-      accessibilityHint="Propose an event; a moderator checks it before everyone sees it"
+      accessibilityHint="Create an event for your campus"
       pressScale={0.95}
       onPress={() => router.push('/events/new')}
       style={[

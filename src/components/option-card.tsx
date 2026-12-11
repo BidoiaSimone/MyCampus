@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { CategoryIcon } from '@/components/category-icon';
+import { VerifiedBadge, verifiedLabel } from '@/components/verified-badge';
 import { useTheme } from '@/hooks/use-theme';
 import { FontSize, Fonts, Radius, Spacing } from '@/theme';
 
@@ -12,17 +13,22 @@ type OptionCardProps = {
    * `null`: icona generica.
    */
   icon?: string | null;
+  /** Solo per i luoghi: se un moderatore l'ha controllato di persona. Assente: niente etichetta. */
+  verified?: boolean;
   onPress: () => void;
 };
 
 /** Una scelta nella ricerca guidata: categoria, edificio o luogo. */
-export function OptionCard({ title, subtitle, icon, onPress }: OptionCardProps) {
+export function OptionCard({ title, subtitle, icon, verified, onPress }: OptionCardProps) {
   const theme = useTheme();
+  const label = [title, subtitle, verified === undefined ? null : verifiedLabel(verified)]
+    .filter(Boolean)
+    .join(', ');
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={subtitle ? `${title}, ${subtitle}` : title}
+      accessibilityLabel={label}
       onPress={onPress}
       style={({ pressed }) => [
         styles.card,
@@ -37,6 +43,11 @@ export function OptionCard({ title, subtitle, icon, onPress }: OptionCardProps) 
         <Text style={[styles.title, { color: theme.text }]}>{title}</Text>
         {subtitle ? (
           <Text style={[styles.subtitle, { color: theme.textSecondary }]}>{subtitle}</Text>
+        ) : null}
+        {verified !== undefined ? (
+          <View style={styles.badge}>
+            <VerifiedBadge verified={verified} />
+          </View>
         ) : null}
       </View>
       <Text style={[styles.chevron, { color: theme.primary }]}>›</Text>
@@ -71,6 +82,9 @@ const styles = StyleSheet.create({
   subtitle: {
     fontSize: FontSize.small,
     fontFamily: Fonts.regular,
+  },
+  badge: {
+    paddingTop: 4,
   },
   chevron: {
     fontSize: FontSize.title,
