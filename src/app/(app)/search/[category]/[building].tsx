@@ -6,6 +6,7 @@ import { OptionCard } from '@/components/option-card';
 import { OptionList } from '@/components/option-list';
 import { ALL_BUILDINGS, fetchPlaces } from '@/data/places';
 import { useAsync } from '@/hooks/use-async';
+import { useProfile } from '@/hooks/use-profile';
 import { placeFloorName } from '@/utils/format-floor';
 
 /**
@@ -16,9 +17,11 @@ import { placeFloorName } from '@/utils/format-floor';
 export default function PlacesScreen() {
   const { category, building } = useLocalSearchParams<{ category: string; building: string }>();
   const all = building === ALL_BUILDINGS;
+  const campusId = useProfile().profile?.campus_id ?? '';
   const places = useAsync(
-    () => fetchPlaces(category, all ? null : building),
-    [category, building],
+    () =>
+      campusId ? fetchPlaces(category, all ? null : building, campusId) : Promise.resolve([]),
+    [category, building, campusId],
   );
 
   return (

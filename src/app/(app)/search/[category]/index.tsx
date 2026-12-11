@@ -8,6 +8,7 @@ import { BuildingCard } from '@/components/building-card';
 import { SEARCH_SHEET_OVERLAP, SearchHero } from '@/components/search-hero';
 import { ALL_BUILDINGS, fetchBuildingsWithCategory, fetchCategory } from '@/data/places';
 import { useAsync } from '@/hooks/use-async';
+import { useProfile } from '@/hooks/use-profile';
 import { useTheme } from '@/hooks/use-theme';
 import { Fonts } from '@/theme';
 import { summarizePlaces } from '@/utils/place-summary';
@@ -22,16 +23,18 @@ export default function BuildingsScreen() {
   const { category } = useLocalSearchParams<{ category: string }>();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  // La ricerca si apre dalla home, che c'è solo con un campus scelto: senza, nessun edificio.
+  const campusId = useProfile().profile?.campus_id ?? '';
 
   const result = useAsync(
     async () => {
       const [info, buildings] = await Promise.all([
         fetchCategory(category),
-        fetchBuildingsWithCategory(category),
+        campusId ? fetchBuildingsWithCategory(category, campusId) : Promise.resolve([]),
       ]);
       return { info, buildings };
     },
-    [category],
+    [category, campusId],
   );
 
   const info = result.data?.info;

@@ -160,6 +160,8 @@ Ogni utente sceglie il proprio campus dal profilo (`profiles.campus_id`): la sce
 
 Ogni campus ha la sua pianta (PNG chiaro e scuro nel bucket `campus-maps`) e ogni edificio il suo pin (`map_x`, `map_y` in frazioni 0–1 dell'immagine, testo corto e colori). Gli edifici veri del campus scientifico e la sua mappa arrivano dalla migrazione `20261201141000_scientifico_buildings.sql`; i file da `supabase/storage/campus-maps`. Il perché in [ADR 0005](docs/adr/0005-mappa-a-immagine.md).
 
+Il secondo campus, San Giobbe, è in [docs/san-giobbe.md](docs/san-giobbe.md): cosa c'è già e come aggiungere edifici, piani, luoghi e mappa. Il terzo, Ca' Foscari Zattere (un solo edificio, CFZ), è in [docs/zattere.md](docs/zattere.md).
+
 ```bash
 bunx supabase seed buckets            # carica (o ricarica) le piante nello Storage locale
 bunx supabase seed buckets --linked   # le carica nel progetto in cloud
