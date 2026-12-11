@@ -86,12 +86,22 @@ src/
     (auth)/sign-up.tsx      registrazione
     (app)/index.tsx         home: campus, mappa, scorciatoie e ricerca in basso (senza campus: invito a sceglierlo)
     (app)/map.tsx           mappa grande del campus: zoom, spostamento, pin degli edifici
-    (app)/building/[id].tsx un edificio (dal suo pin) con tutti i suoi luoghi
+    (app)/building/[id]/index.tsx          un edificio (dal suo pin): foto, piani e luoghi
+    (app)/building/[id]/floors.tsx         tutti i piani dell'edificio ("See all floors")
+    (app)/building/[id]/places.tsx         tutti i luoghi dell'edificio ("See all places")
+    (app)/building/[id]/floor/[floorId].tsx un piano, con la sua piantina
+    (app)/floor-plan.tsx    piantina a schermo intero
     (app)/profile.tsx       profilo: nome, email, ruolo, campus, uscita
+    (app)/change-campus.tsx cambio del campus
+    (app)/sign-out.tsx      conferma dell'uscita
+    (app)/delete.tsx        conferma di una cancellazione
     (app)/search/index.tsx  ricerca guidata, passo 1: cosa ti serve?
     (app)/search/[category]/index.tsx      passo 2: quale edificio? (le scorciatoie partono da qui)
     (app)/search/[category]/[building].tsx passo 3: quale luogo?
     (app)/place/[id].tsx    scheda del luogo
+    (app)/events/           agenda degli eventi, pagina di un evento, proposta di un evento
+    (app)/news/             news del campus, pagina di una news, nuova news
+    (app)/review/           "To review": approvazione di luoghi ed eventi (solo moderatori e admin)
   components/               UI riutilizzabile (con i test accanto)
   data/                     query a Supabase e tipi
   hooks/                    hook riutilizzabili
@@ -105,8 +115,12 @@ supabase/
   seed.sql                  dati di esempio per lo sviluppo
   storage/campus-maps/      le piante dei campus, caricate nel bucket campus-maps
   storage/building-photos/  le foto degli edifici, caricate nel bucket building-photos
+  storage/floor-plans/      le piantine dei piani, caricate nel bucket floor-plans
   tests/database/           test del database: permessi e regole (pgTAP)
+scripts/                    script Python che disegnano la mappa di San Giobbe e le piantine
+.github/workflows/ci.yml    la CI: job check (lint, tipi, test) e job database (migrazioni + pgTAP)
 docs/adr/                   decisioni architetturali
+docs/deliverables/          i documenti consegnati per le checkpoint
 assets/fonts/               Sora, il font dell'app e del logo (licenza OFL)
 ```
 
