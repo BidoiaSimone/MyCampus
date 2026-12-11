@@ -112,6 +112,18 @@ export type PlaceWithCategory = Place & {
   category: Pick<Category, 'id' | 'label_en' | 'icon' | 'sort_order'>;
 };
 
+/** La piantina di un piano (immagine chiara e, se c'è, scura), come la mappa del campus. */
+export type FloorPlan = {
+  lightUrl: string;
+  /** `null`: anche con il tema scuro si usa l'immagine chiara. */
+  darkUrl: string | null;
+  /** Dimensioni dell'immagine in pixel: danno il rapporto d'aspetto. */
+  size: { width: number; height: number };
+};
+
+/** Un punto sulla piantina: frazioni 0–1 di larghezza e altezza dell'immagine. */
+export type PlanSpot = { x: number; y: number };
+
 /** Un piano di un edificio (tabella `building_floors`). */
 export type BuildingFloor = {
   id: number;
@@ -228,4 +240,33 @@ export type NewNews = {
   spot: string | null;
   startsOn: Date | null;
   endsOn: Date | null;
+};
+
+/** Un luogo di un piano, con la sua categoria e il punto sulla piantina (se c'è). */
+export type FloorPlace = PlaceWithCategory & {
+  spot: PlanSpot | null;
+};
+
+/** Un piano con il suo edificio, la piantina e i suoi luoghi (pagina del piano). */
+export type FloorWithPlaces = BuildingFloor & {
+  building: {
+    id: string;
+    name: string;
+    /** Il testo corto del pin sulla mappa, es. 'ALFA'. */
+    label: string | null;
+    colorLight: string | null;
+    colorDark: string | null;
+  };
+  /** `null`: il piano non ha ancora una piantina. */
+  plan: FloorPlan | null;
+  /** In ordine di nome. */
+  places: FloorPlace[];
+};
+
+/** La scheda di un luogo: edificio, categoria, il suo piano con la piantina e il punto. */
+export type PlaceDetail = Omit<PlaceWithRelations, 'building_floor'> & {
+  /** `null`: il luogo è all'aperto. */
+  building_floor: (BuildingFloor & { plan: FloorPlan | null }) | null;
+  /** Dove sta sulla piantina; `null` se non è segnato. */
+  spot: PlanSpot | null;
 };

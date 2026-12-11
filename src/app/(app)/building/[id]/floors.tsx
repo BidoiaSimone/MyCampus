@@ -20,7 +20,7 @@ import { groupFloorsByLevel, startLevelIndex } from '@/utils/floor-levels';
  * I piani di un edificio ("See all floors"), raggruppati per livello come in un ascensore:
  * in alto il blocco indaco dell'edificio, poi la pulsantiera dei livelli (si parte dal piano
  * terra), i piani del livello scelto (es. 'Alfa 0' e 'BAS 0') e i tasti per scendere o salire
- * di un livello. Toccando un piano si vedono i suoi luoghi.
+ * di un livello. Toccando un piano si apre la sua pagina (piantina e luoghi).
  */
 export default function BuildingFloorsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -96,8 +96,8 @@ function FloorsBody({ building }: { building: BuildingWithPlaces }) {
             section={section}
             onPress={() =>
               router.push({
-                pathname: '/building/[id]/places',
-                params: { id: building.id, floor: String(section.floor.id) },
+                pathname: '/building/[id]/floor/[floorId]',
+                params: { id: building.id, floorId: String(section.floor.id) },
               })
             }
           />

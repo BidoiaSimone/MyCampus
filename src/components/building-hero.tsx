@@ -3,7 +3,6 @@ import { AnimatedPressable } from 'panelui-native/primitives/animated-pressable'
 import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import type { BuildingWithPlaces } from '@/data/types';
 import { useTheme } from '@/hooks/use-theme';
 import { Fonts } from '@/theme';
 
@@ -12,10 +11,23 @@ export const BUILDING_SHEET_OVERLAP = 28;
 /** Di quanto la foto entra nel blocco indaco (fondo grigio compreso). */
 export const BUILDING_PHOTO_RISE = 110;
 
+/** Quello che serve al blocco indaco: `BuildingWithPlaces` va bene così com'è. */
+export type BuildingHeroData = {
+  name: string;
+  /** Il testo corto del pin, es. 'ALFA'; `null`: niente etichetta. */
+  label: string | null;
+  colorLight: string | null;
+  address?: string | null;
+  campusAddress?: string | null;
+  campusName?: string;
+};
+
 type BuildingHeroProps = {
   /** `undefined` mentre l'edificio si carica. */
-  building: BuildingWithPlaces | undefined;
+  building: BuildingHeroData | undefined;
   onBack: () => void;
+  /** Il titolo giallo al posto del nome dell'edificio (la pagina di un piano: 'BAS 2'). */
+  title?: string;
   /**
    * Una riga al posto dell'indirizzo, con l'icona dei piani (es. '11 levels · 15 floors').
    * Senza: l'indirizzo con il campus.
@@ -23,6 +35,11 @@ type BuildingHeroProps = {
   detail?: string;
   /** `false`: niente spazio sotto per la foto (la schermata dei piani). Di base `true`. */
   withPhoto?: boolean;
+  /**
+   * Di quanto la card sotto (foto o piantina) entra nel blocco indaco. Se c'è vale più di
+   * `withPhoto`: la pagina di un piano lo cambia se c'è la piantina o solo il riquadro vuoto.
+   */
+  rise?: number;
 };
 
 /**
@@ -32,7 +49,14 @@ type BuildingHeroProps = {
  * Sostituisce la barra della Stack (la schermata ha `headerShown: false`), come nel profilo.
  * La usano anche i piani dell'edificio: con `detail` al posto dell'indirizzo e senza la foto.
  */
-export function BuildingHero({ building, onBack, detail, withPhoto = true }: BuildingHeroProps) {
+export function BuildingHero({
+  building,
+  onBack,
+  title,
+  detail,
+  withPhoto = true,
+  rise,
+}: BuildingHeroProps) {
   const insets = useSafeAreaInsets();
   const theme = useTheme();
   const address = building?.address ?? building?.campusAddress;
@@ -46,7 +70,12 @@ export function BuildingHero({ building, onBack, detail, withPhoto = true }: Bui
         {
           backgroundColor: theme.buildingHero,
           paddingTop: insets.top + 4,
-          paddingBottom: withPhoto ? BUILDING_PHOTO_RISE + 16 : BUILDING_SHEET_OVERLAP + 22,
+          paddingBottom:
+            rise !== undefined
+              ? rise + 16
+              : withPhoto
+                ? BUILDING_PHOTO_RISE + 16
+                : BUILDING_SHEET_OVERLAP + 22,
         },
       ]}>
       <AnimatedPressable
@@ -66,7 +95,7 @@ export function BuildingHero({ building, onBack, detail, withPhoto = true }: Bui
               accessibilityRole="header"
               numberOfLines={1}
               style={[styles.name, { color: theme.buildingHeroTitle }]}>
-              {building.name}
+              {title ?? building.name}
             </Text>
             {building.label ? (
               <Text

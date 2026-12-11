@@ -55,6 +55,12 @@ function AppStack() {
       <Stack.Screen name="building/[id]/index" options={{ headerShown: false }} />
       {/* Piani: lo stesso blocco indaco, con la pulsantiera dei livelli. */}
       <Stack.Screen name="building/[id]/floors" options={{ headerShown: false }} />
+      {/* Un piano: il blocco indaco col nome del piano, la piantina a cavallo e i luoghi. */}
+      <Stack.Screen name="building/[id]/floor/[floorId]" options={{ headerShown: false }} />
+      {/* La piantina di un piano a tutto schermo, su indaco come la mappa grande. */}
+      <Stack.Screen name="floor-plan" options={{ headerShown: false }} />
+      {/* Un luogo: lo stesso blocco indaco delle pagine di eventi e news. */}
+      <Stack.Screen name="place/[id]" options={{ headerShown: false }} />
       {/* Eventi e "New event": il blocco indaco con il titolo giallo, come la ricerca. */}
       <Stack.Screen name="events/index" options={{ headerShown: false }} />
       <Stack.Screen name="events/new" options={{ headerShown: false }} />
