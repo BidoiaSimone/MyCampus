@@ -9,16 +9,7 @@ import { AsyncView } from '@/components/async-view';
 import { CategoryIcon } from '@/components/category-icon';
 import { EVENTS_SHEET_OVERLAP, EventsHero } from '@/components/events-hero';
 import { ReviewCard } from '@/components/review-card';
-import {
-  approveEvent,
-  approvePlace,
-  fetchPendingEvents,
-  fetchPendingPlaces,
-  rejectEvent,
-  rejectPlace,
-  undoApproveEvent,
-  undoApprovePlace,
-} from '@/data/review';
+import { fetchPendingEvents, fetchPendingPlaces } from '@/data/review';
 import type { ReviewEvent, ReviewPlace } from '@/data/types';
 import { useAsync } from '@/hooks/use-async';
 import { useProfile } from '@/hooks/use-profile';
@@ -33,8 +24,10 @@ type Tab = 'events' | 'places';
 
 /**
  * "To review", solo per moderatori e admin (la rotta è protetta in (app)/_layout.tsx).
- * Opzione V1: nel blocco indaco le schede Events | Places col numero di quelli in attesa;
- * sotto, una card per ogni proposta con Reject e Approve, senza aprire nient'altro.
+ * Nel blocco indaco le schede Events | Places col numero di quelli in attesa; sotto, una card
+ * per ogni proposta con "Tap to review": si apre la schermata modale con tutte le
+ * informazioni (review/item.tsx), da cui si approva o si rifiuta. Tornando qui l'elenco si
+ * ricarica, quindi quello che è stato gestito sparisce.
  */
 export default function ReviewScreen() {
   const theme = useTheme();
@@ -51,24 +44,12 @@ export default function ReviewScreen() {
   }, [campusId]);
   useRefreshOnFocus(queue.retry);
 
-  // Gli id già approvati o rifiutati da qui: escono dai conteggi delle schede.
-  const [handled, setHandled] = useState<ReadonlySet<string>>(new Set());
   const [chosen, setChosen] = useState<Tab>();
 
   const places = queue.data?.places ?? [];
   const events = queue.data?.events ?? [];
-  const waiting = (items: { id: string }[]) => items.filter((item) => !handled.has(item.id)).length;
   // Si apre sui luoghi, se ce ne sono: sono quelli che chiedono di uscire a controllare.
   const tab: Tab = chosen ?? (places.length > 0 || events.length === 0 ? 'places' : 'events');
-
-  function track(id: string, pending: boolean) {
-    setHandled((current) => {
-      const next = new Set(current);
-      if (pending) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  }
 
   return (
     <View style={[styles.screen, { backgroundColor: theme.eventHero }]}>
@@ -78,13 +59,13 @@ export default function ReviewScreen() {
           style={[styles.tabs, { backgroundColor: theme.eventChip }]}>
           <TabButton
             label="Events"
-            count={queue.data ? waiting(events) : undefined}
+            count={queue.data ? events.length : undefined}
             selected={tab === 'events'}
             onPress={() => setChosen('events')}
           />
           <TabButton
             label="Places"
-            count={queue.data ? waiting(places) : undefined}
+            count={queue.data ? places.length : undefined}
             selected={tab === 'places'}
             onPress={() => setChosen('places')}
           />
@@ -95,13 +76,7 @@ export default function ReviewScreen() {
         {campusId ? (
           <AsyncView {...queue}>
             {() => (
-              <List
-                tab={tab}
-                places={places}
-                events={events}
-                allDone={waiting(tab === 'places' ? places : events) === 0}
-                onChange={track}
-              />
+              <List tab={tab} places={places} events={events} />
             )}
           </AsyncView>
         ) : (
@@ -153,14 +128,15 @@ type ListProps = {
   tab: Tab;
   places: ReviewPlace[];
   events: ReviewEvent[];
-  allDone: boolean;
-  onChange: (id: string, pending: boolean) => void;
 };
 
-function List({ tab, places, events, allDone, onChange }: ListProps) {
+function List({ tab, places, events }: ListProps) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const now = new Date();
+  const allDone = (tab === 'places' ? places : events).length === 0;
+  const open = (kind: 'place' | 'event', id: string) =>
+    router.push({ pathname: '/review/item', params: { kind, id } });
 
   return (
     <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 24 }]}>
@@ -170,14 +146,13 @@ function List({ tab, places, events, allDone, onChange }: ListProps) {
             <View style={styles.hint}>
               <MapPin size={16} color={theme.primary} strokeWidth={2} />
               <Text style={[styles.hintText, { color: theme.textSecondary }]}>
-                Go and check each place on site before you approve it.
+                Go and check each place on site before you approve it. Tap one to review it.
               </Text>
             </View>
           ) : null}
           {places.map((place) => (
             <ReviewCard
               key={place.id}
-              what="place"
               icon={<CategoryIcon name={place.category?.icon} color={theme.onAccent} />}
               title={place.name}
               byline={`${
@@ -189,16 +164,12 @@ function List({ tab, places, events, allDone, onChange }: ListProps) {
                 .filter(Boolean)
                 .join(' · ')}
               description={place.description}
-              blockedNote={
+              note={
                 place.enteredByMe
                   ? 'You added this place, so another moderator has to check it.'
                   : undefined
               }
-              approvedText="Approved · now verified for everyone"
-              approve={() => approvePlace(place.id)}
-              reject={() => rejectPlace(place.id)}
-              undoApprove={() => undoApprovePlace(place.id)}
-              onChange={(pending) => onChange(place.id, pending)}
+              onPress={() => open('place', place.id)}
             />
           ))}
         </>
@@ -206,7 +177,6 @@ function List({ tab, places, events, allDone, onChange }: ListProps) {
         events.map((event) => (
           <ReviewCard
             key={event.id}
-            what="event"
             soft
             icon={<CalendarDays size={21} color={theme.onEventPending} strokeWidth={1.75} />}
             title={event.title}
@@ -218,11 +188,7 @@ function List({ tab, places, events, allDone, onChange }: ListProps) {
             building={event.building}
             where={placeLabel(event)}
             description={event.description}
-            approvedText="Approved · now visible to everyone"
-            approve={() => approveEvent(event.id)}
-            reject={() => rejectEvent(event.id)}
-            undoApprove={() => undoApproveEvent(event.id)}
-            onChange={(pending) => onChange(event.id, pending)}
+            onPress={() => open('event', event.id)}
           />
         ))
       )}

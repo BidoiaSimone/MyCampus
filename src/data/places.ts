@@ -89,7 +89,7 @@ export async function fetchPlaces(
   let query = supabase
     .from('places')
     .select(
-      'id, category_id, building_id, name, room_code, floor, floor_id, building_floor:building_floors!places_floor_fkey(label), description, building:buildings(id, name)',
+      'id, category_id, building_id, name, room_code, floor, floor_id, building_floor:building_floors!places_floor_fkey(label), description, is_verified, verified_at, building:buildings(id, name)',
     )
     .eq('category_id', categoryId);
   if (buildingId) query = query.eq('building_id', buildingId);
@@ -103,7 +103,7 @@ export async function fetchPlace(placeId: string): Promise<PlaceWithRelations> {
   const { data, error } = await supabase
     .from('places')
     .select(
-      'id, category_id, building_id, name, room_code, floor, floor_id, building_floor:building_floors!places_floor_fkey(label), description, building:buildings(id, name), category:categories(id, label_en, icon)',
+      'id, category_id, building_id, name, room_code, floor, floor_id, building_floor:building_floors!places_floor_fkey(label), description, is_verified, verified_at, building:buildings(id, name), category:categories(id, label_en, icon)',
     )
     .eq('id', placeId)
     .single();
@@ -119,7 +119,7 @@ export async function fetchBuildingWithPlaces(buildingId: string): Promise<Build
   const { data, error } = await supabase
     .from('buildings')
     .select(
-      'id, name, address, map_label, map_color_light, map_color_dark, photo_path, campus:campuses(name, address), floors:building_floors(id, level, label), places(id, category_id, building_id, name, room_code, floor, floor_id, building_floor:building_floors!places_floor_fkey(label), description, category:categories(id, label_en, icon, sort_order))',
+      'id, name, address, map_label, map_color_light, map_color_dark, photo_path, campus:campuses(name, address), floors:building_floors(id, level, label), places(id, category_id, building_id, name, room_code, floor, floor_id, building_floor:building_floors!places_floor_fkey(label), description, is_verified, verified_at, category:categories(id, label_en, icon, sort_order))',
     )
     .eq('id', buildingId)
     .order('floor', { referencedTable: 'places', nullsFirst: true })

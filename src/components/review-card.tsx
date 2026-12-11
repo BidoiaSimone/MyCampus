@@ -1,18 +1,13 @@
-import { Check, Info, X } from 'lucide-react-native';
+import { ChevronRight, Info } from 'lucide-react-native';
 import { AnimatedPressable } from 'panelui-native/primitives/animated-pressable';
-import { useState, type ReactNode } from 'react';
-import { ActivityIndicator, Alert, StyleSheet, Text, useColorScheme, View } from 'react-native';
+import type { ReactNode } from 'react';
+import { StyleSheet, Text, useColorScheme, View } from 'react-native';
 
-import { AlreadyHandledError } from '@/data/review';
 import type { EventBuilding } from '@/data/types';
 import { useTheme } from '@/hooks/use-theme';
 import { Fonts } from '@/theme';
 
-type Outcome = 'approved' | 'rejected' | 'handled';
-
 export type ReviewCardProps = {
-  /** Cosa si sta rivedendo, per la conferma del rifiuto. */
-  what: 'place' | 'event';
   /** Il quadrato con l'icona, a sinistra del titolo. */
   icon: ReactNode;
   /** Il quadrato è giallo pieno (luoghi) o giallo tenue (eventi). */
@@ -25,100 +20,28 @@ export type ReviewCardProps = {
   building: EventBuilding | null;
   where: string;
   description: string | null;
-  /** Un avviso al posto di Approve (es. "l'hai inserito tu"): Approve allora non c'è. */
-  blockedNote?: string;
-  /** Cosa dire una volta approvato. */
-  approvedText: string;
-  approve: () => Promise<void>;
-  reject: () => Promise<void>;
-  undoApprove: () => Promise<void>;
-  /** Avvisa l'elenco che questa voce è stata gestita (o rimessa in attesa), per i conteggi. */
-  onChange: (pending: boolean) => void;
+  /** Un avviso breve (es. "l'hai inserito tu, serve un altro moderatore"). */
+  note?: string;
+  /** Apre la schermata di revisione, dove si approva o si rifiuta. */
+  onPress: () => void;
 };
 
 /**
- * Una proposta nella lista "To review" (opzione V1): tutto quello che serve per decidere e,
- * in fondo, Reject e Approve. Fatto, la card diventa una riga: approvata (con Undo, che la
- * rimette in attesa) o rifiutata (cancellata, quindi senza Undo).
+ * Una proposta nella lista "To review": il riassunto per riconoscerla e, in fondo, "Tap to
+ * review". Toccandola si apre la schermata modale con tutte le informazioni, da cui si approva
+ * o si rifiuta.
  */
 export function ReviewCard(props: ReviewCardProps) {
   const theme = useTheme();
-  const [outcome, setOutcome] = useState<Outcome>();
-  const [busy, setBusy] = useState<'approve' | 'reject' | 'undo'>();
-  const [failure, setFailure] = useState<string>();
-
-  async function run(kind: 'approve' | 'reject' | 'undo', action: () => Promise<void>) {
-    setBusy(kind);
-    setFailure(undefined);
-    try {
-      await action();
-      const next = kind === 'approve' ? 'approved' : kind === 'reject' ? 'rejected' : undefined;
-      setOutcome(next);
-      props.onChange(next === undefined);
-    } catch (error) {
-      if (error instanceof AlreadyHandledError) {
-        setOutcome('handled');
-        props.onChange(false);
-      } else {
-        setFailure('Couldn’t save your decision. Check your connection and try again.');
-      }
-    } finally {
-      setBusy(undefined);
-    }
-  }
-
-  function confirmReject() {
-    Alert.alert(
-      props.what === 'place' ? 'Reject this place?' : 'Reject this event?',
-      props.what === 'place'
-        ? 'It will be deleted from MyCampus.'
-        : 'It will be deleted, and the student who proposed it won’t see it any more.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Reject', style: 'destructive', onPress: () => run('reject', props.reject) },
-      ],
-    );
-  }
-
-  if (outcome) {
-    const approved = outcome === 'approved';
-    return (
-      <View
-        accessibilityLiveRegion="polite"
-        style={[styles.done, { backgroundColor: approved ? theme.reviewChecked : theme.tonal }]}>
-        <View style={styles.doneTexts}>
-          <Text numberOfLines={1} style={[styles.doneTitle, { color: theme.text }]}>
-            {props.title}
-          </Text>
-          <Text style={[styles.doneText, { color: theme.textSecondary }]}>
-            {approved
-              ? props.approvedText
-              : outcome === 'rejected'
-                ? 'Rejected · deleted'
-                : 'Already handled by another moderator'}
-          </Text>
-        </View>
-        {approved ? (
-          <AnimatedPressable
-            accessibilityRole="button"
-            accessibilityLabel={`Undo the approval of ${props.title}`}
-            disabled={!!busy}
-            pressScale={0.95}
-            onPress={() => run('undo', props.undoApprove)}
-            style={[styles.undo, { backgroundColor: theme.eventCard }]}>
-            {busy === 'undo' ? (
-              <ActivityIndicator color={theme.primary} />
-            ) : (
-              <Text style={[styles.undoText, { color: theme.primary }]}>Undo</Text>
-            )}
-          </AnimatedPressable>
-        ) : null}
-      </View>
-    );
-  }
 
   return (
-    <View style={[styles.card, { backgroundColor: theme.eventCard }]}>
+    <AnimatedPressable
+      accessibilityRole="button"
+      accessibilityLabel={`${props.title}, ${props.pill}, ${props.where}`}
+      accessibilityHint="Opens the review, where you approve or reject it"
+      pressScale={0.98}
+      onPress={props.onPress}
+      style={[styles.card, { backgroundColor: theme.eventCard }]}>
       <View style={styles.head}>
         <View
           style={[
@@ -128,9 +51,7 @@ export function ReviewCard(props: ReviewCardProps) {
           {props.icon}
         </View>
         <View style={styles.headTexts}>
-          <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>
-            {props.title}
-          </Text>
+          <Text style={[styles.title, { color: theme.text }]}>{props.title}</Text>
           <Text style={[styles.byline, { color: theme.textSecondary }]}>{props.byline}</Text>
         </View>
       </View>
@@ -148,70 +69,28 @@ export function ReviewCard(props: ReviewCardProps) {
       </View>
 
       {props.description ? (
-        <Text style={[styles.description, { color: theme.textSecondary }]}>
+        <Text numberOfLines={2} style={[styles.description, { color: theme.textSecondary }]}>
           {props.description}
         </Text>
       ) : null}
 
-      {props.blockedNote ? (
+      {props.note ? (
         <View style={[styles.note, { backgroundColor: theme.eventPending }]}>
           <Info size={16} color={theme.onEventPending} strokeWidth={2} />
-          <Text style={[styles.noteText, { color: theme.onEventPending }]}>
-            {props.blockedNote}
-          </Text>
+          <Text style={[styles.noteText, { color: theme.onEventPending }]}>{props.note}</Text>
         </View>
       ) : null}
 
-      {failure ? (
-        <Text accessibilityLiveRegion="polite" style={[styles.failure, { color: theme.danger }]}>
-          {failure}
-        </Text>
-      ) : null}
-
-      <View style={styles.buttons}>
-        <AnimatedPressable
-          accessibilityRole="button"
-          accessibilityLabel={`Reject ${props.title}`}
-          accessibilityState={{ disabled: !!busy, busy: busy === 'reject' }}
-          disabled={!!busy}
-          pressScale={0.97}
-          onPress={confirmReject}
-          style={[styles.button, { backgroundColor: theme.reviewReject }]}>
-          {busy === 'reject' ? (
-            <ActivityIndicator color={theme.onReviewReject} />
-          ) : (
-            <>
-              <X size={17} color={theme.onReviewReject} strokeWidth={2.5} />
-              <Text style={[styles.buttonText, { color: theme.onReviewReject }]}>Reject</Text>
-            </>
-          )}
-        </AnimatedPressable>
-        {props.blockedNote ? null : (
-          <AnimatedPressable
-            accessibilityRole="button"
-            accessibilityLabel={`Approve ${props.title}`}
-            accessibilityState={{ disabled: !!busy, busy: busy === 'approve' }}
-            disabled={!!busy}
-            pressScale={0.97}
-            onPress={() => run('approve', props.approve)}
-            style={[styles.button, { backgroundColor: theme.primary }]}>
-            {busy === 'approve' ? (
-              <ActivityIndicator color={theme.onPrimary} />
-            ) : (
-              <>
-                <Check size={17} color={theme.onPrimary} strokeWidth={2.5} />
-                <Text style={[styles.buttonText, { color: theme.onPrimary }]}>Approve</Text>
-              </>
-            )}
-          </AnimatedPressable>
-        )}
+      <View style={[styles.footer, { borderTopColor: theme.eventDivider }]}>
+        <Text style={[styles.footerText, { color: theme.primary }]}>Tap to review</Text>
+        <ChevronRight size={18} color={theme.primary} strokeWidth={2.25} />
       </View>
-    </View>
+    </AnimatedPressable>
   );
 }
 
 /** Il pallino nel colore del pin dell'edificio. */
-function BuildingDot({ building }: { building: EventBuilding | null }) {
+export function BuildingDot({ building }: { building: EventBuilding | null }) {
   const theme = useTheme();
   const dark = useColorScheme() === 'dark';
   const color = (dark ? building?.colorDark : building?.colorLight) ?? theme.textSecondary;
@@ -221,7 +100,8 @@ function BuildingDot({ building }: { building: EventBuilding | null }) {
 const styles = StyleSheet.create({
   card: {
     gap: 12,
-    padding: 16,
+    paddingTop: 16,
+    paddingHorizontal: 16,
     borderRadius: 22,
   },
   head: {
@@ -297,59 +177,15 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 18,
   },
-  failure: {
-    fontFamily: Fonts.regular,
-    fontSize: 13,
-  },
-  buttons: {
-    flexDirection: 'row',
-    gap: 8,
-    paddingTop: 2,
-  },
-  button: {
-    flex: 1,
+  footer: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    height: 46,
-    borderRadius: 23,
+    justifyContent: 'space-between',
+    height: 48,
+    borderTopWidth: StyleSheet.hairlineWidth,
   },
-  buttonText: {
+  footerText: {
     fontFamily: Fonts.bold,
     fontSize: 14,
-  },
-  done: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingVertical: 12,
-    paddingLeft: 16,
-    paddingRight: 12,
-    borderRadius: 18,
-  },
-  doneTexts: {
-    flex: 1,
-    gap: 2,
-  },
-  doneTitle: {
-    fontFamily: Fonts.bold,
-    fontSize: 14,
-  },
-  doneText: {
-    fontFamily: Fonts.regular,
-    fontSize: 12,
-  },
-  undo: {
-    minWidth: 64,
-    height: 36,
-    paddingHorizontal: 14,
-    borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  undoText: {
-    fontFamily: Fonts.bold,
-    fontSize: 13,
   },
 });

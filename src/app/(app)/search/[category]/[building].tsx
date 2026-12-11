@@ -39,6 +39,7 @@ export default function PlacesScreen() {
                 subtitle={[all ? place.building.name : null, place.room_code, placeFloorName(place)]
                   .filter(Boolean)
                   .join(' · ')}
+                verified={place.is_verified}
                 onPress={() => router.push({ pathname: '/place/[id]', params: { id: place.id } })}
               />
             )}

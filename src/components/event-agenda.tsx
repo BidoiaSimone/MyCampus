@@ -12,12 +12,12 @@ import { eventWhen, formatTime } from '@/utils/event-time';
 
 type EventDaySectionProps = {
   day: EventDay<CampusEvent>;
-  /** Tocca un evento in un edificio: apre l'edificio. */
-  onOpenBuilding: (buildingId: string) => void;
+  /** Tocca un evento: apre la sua pagina. */
+  onOpenEvent: (eventId: string) => void;
 };
 
 /** Un giorno dell'agenda: il titolo ("Today", "Wednesday"…) e una card con i suoi eventi. */
-export function EventDaySection({ day, onOpenBuilding }: EventDaySectionProps) {
+export function EventDaySection({ day, onOpenEvent }: EventDaySectionProps) {
   const theme = useTheme();
   return (
     <View style={styles.section}>
@@ -31,7 +31,7 @@ export function EventDaySection({ day, onOpenBuilding }: EventDaySectionProps) {
             key={event.id}
             event={event}
             last={index === day.events.length - 1}
-            onOpenBuilding={onOpenBuilding}
+            onOpenEvent={onOpenEvent}
           />
         ))}
       </View>
@@ -42,15 +42,14 @@ export function EventDaySection({ day, onOpenBuilding }: EventDaySectionProps) {
 type EventRowProps = {
   event: CampusEvent;
   last: boolean;
-  onOpenBuilding: (buildingId: string) => void;
+  onOpenEvent: (eventId: string) => void;
 };
 
-function EventRow({ event, last, onOpenBuilding }: EventRowProps) {
+function EventRow({ event, last, onOpenEvent }: EventRowProps) {
   const theme = useTheme();
   const start = new Date(event.startsAt);
   const end = event.endsAt ? new Date(event.endsAt) : null;
   const place = placeLabel(event);
-  const building = event.building;
 
   const content = (
     <>
@@ -75,23 +74,13 @@ function EventRow({ event, last, onOpenBuilding }: EventRowProps) {
 
   const rowStyle = [styles.row, { borderBottomColor: last ? 'transparent' : theme.eventDivider }];
 
-  if (!building) {
-    return (
-      <View
-        accessible
-        accessibilityLabel={`${event.title}, ${timesLabel(start, end)}, ${place}`}
-        style={rowStyle}>
-        {content}
-      </View>
-    );
-  }
   return (
     <AnimatedPressable
       accessibilityRole="button"
       accessibilityLabel={`${event.title}, ${timesLabel(start, end)}, ${place}`}
-      accessibilityHint={`Opens ${building.name}`}
+      accessibilityHint="Opens the event"
       pressScale={0.98}
-      onPress={() => onOpenBuilding(building.id)}
+      onPress={() => onOpenEvent(event.id)}
       style={rowStyle}>
       {content}
     </AnimatedPressable>
@@ -111,8 +100,14 @@ function PlaceDot({ event }: { event: CampusEvent }) {
   return <View style={[styles.dot, { backgroundColor: color }]} />;
 }
 
+type ProposalsSectionProps = {
+  proposals: CampusEvent[];
+  /** Tocca una proposta: apre la sua pagina (la vede solo chi l'ha proposta). */
+  onOpenEvent: (eventId: string) => void;
+};
+
 /** "Your proposals": le proposte di chi guarda, in attesa che un moderatore le approvi. */
-export function ProposalsSection({ proposals }: { proposals: CampusEvent[] }) {
+export function ProposalsSection({ proposals, onOpenEvent }: ProposalsSectionProps) {
   const theme = useTheme();
   return (
     <View style={styles.section}>
@@ -120,21 +115,24 @@ export function ProposalsSection({ proposals }: { proposals: CampusEvent[] }) {
         Your proposals
       </Text>
       {proposals.map((event) => (
-        <ProposalCard key={event.id} event={event} />
+        <ProposalCard key={event.id} event={event} onPress={() => onOpenEvent(event.id)} />
       ))}
     </View>
   );
 }
 
-function ProposalCard({ event }: { event: CampusEvent }) {
+function ProposalCard({ event, onPress }: { event: CampusEvent; onPress: () => void }) {
   const theme = useTheme();
   const when = eventWhen(event, new Date());
   const place = placeLabel(event);
 
   return (
-    <View
-      accessible
+    <AnimatedPressable
+      accessibilityRole="button"
       accessibilityLabel={`${event.title}, waiting for review, ${when}, ${place}`}
+      accessibilityHint="Opens the event"
+      pressScale={0.98}
+      onPress={onPress}
       style={[styles.proposal, { backgroundColor: theme.eventCard }]}>
       <Badge>
         <Clock size={14} color={theme.onEventPending} strokeWidth={2.25} />
@@ -151,7 +149,7 @@ function ProposalCard({ event }: { event: CampusEvent }) {
         style={[styles.note, { color: theme.textSecondary, borderTopColor: theme.eventDivider }]}>
         Only you can see it until a moderator approves it.
       </Text>
-    </View>
+    </AnimatedPressable>
   );
 }
 

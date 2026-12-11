@@ -39,11 +39,14 @@ import {
   type TimeOfDay,
 } from '@/utils/event-form';
 import { formatTime, shortDate, startOfDay } from '@/utils/event-time';
+import { canReview } from '@/utils/roles';
 
 /**
  * "New event": chiunque può proporre un evento del proprio campus. Parte non pubblicato e lo
  * vede solo chi l'ha proposto, finché un moderatore non lo approva; dopo l'invio la schermata
  * lo dice e riporta agli eventi.
+ * Per moderatori e admin niente approvazione: l'evento esce già pubblicato (lo decide il
+ * database) e, salvato, si apre direttamente la sua pagina.
  */
 export default function NewEventScreen() {
   const theme = useTheme();
@@ -52,6 +55,7 @@ export default function NewEventScreen() {
   const campuses = useAsync(fetchCampuses, []);
   const campusName = campuses.data?.find((campus) => campus.id === campusId)?.name;
   const [sent, setSent] = useState<CampusEvent | null>(null);
+  const moderator = canReview(profile?.role);
 
   return (
     <View style={[styles.screen, { backgroundColor: theme.eventHero }]}>
@@ -70,7 +74,16 @@ export default function NewEventScreen() {
         ) : sent ? (
           <SentForReview event={sent} onAnother={() => setSent(null)} />
         ) : (
-          <EventForm campusId={campusId} onSent={setSent} />
+          <EventForm
+            campusId={campusId}
+            campusName={campusName}
+            moderator={moderator}
+            onSent={(event) =>
+              event.isPublished
+                ? router.replace({ pathname: '/events/[id]', params: { id: event.id } })
+                : setSent(event)
+            }
+          />
         )}
       </View>
     </View>
@@ -79,10 +92,13 @@ export default function NewEventScreen() {
 
 type EventFormProps = {
   campusId: string;
+  campusName?: string;
+  /** Moderatori e admin pubblicano subito: cambiano l'avviso, il bottone e la nota. */
+  moderator: boolean;
   onSent: (event: CampusEvent) => void;
 };
 
-function EventForm({ campusId, onSent }: EventFormProps) {
+function EventForm({ campusId, campusName, moderator, onSent }: EventFormProps) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const [today] = useState(() => startOfDay(new Date()));
@@ -135,12 +151,21 @@ function EventForm({ campusId, onSent }: EventFormProps) {
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets
         contentContainerStyle={styles.form}>
-        <View style={[styles.notice, { backgroundColor: theme.eventPending }]}>
-          <ShieldCheck size={18} color={theme.onEventPending} strokeWidth={2} />
-          <Text style={[styles.noticeText, { color: theme.onEventPending }]}>
-            Anyone can propose an event. A moderator checks it before it shows up for everyone.
-          </Text>
-        </View>
+        {moderator ? (
+          <View style={[styles.notice, { backgroundColor: theme.tonal }]}>
+            <ShieldCheck size={18} color={theme.primary} strokeWidth={2} />
+            <Text style={[styles.noticeText, { color: theme.primary }]}>
+              You’re a moderator: your event goes live right away, no review needed.
+            </Text>
+          </View>
+        ) : (
+          <View style={[styles.notice, { backgroundColor: theme.eventPending }]}>
+            <ShieldCheck size={18} color={theme.onEventPending} strokeWidth={2} />
+            <Text style={[styles.noticeText, { color: theme.onEventPending }]}>
+              Anyone can propose an event. A moderator checks it before it shows up for everyone.
+            </Text>
+          </View>
+        )}
 
         {formError ? (
           <Alert variant="destructive" accessibilityLiveRegion="polite">
@@ -257,7 +282,7 @@ function EventForm({ campusId, onSent }: EventFormProps) {
         ]}>
         <AnimatedPressable
           accessibilityRole="button"
-          accessibilityLabel="Send for review"
+          accessibilityLabel={moderator ? 'Publish event' : 'Send for review'}
           accessibilityState={{ busy: saving, disabled: saving }}
           pressScale={0.98}
           onPress={submit}
@@ -267,12 +292,16 @@ function EventForm({ campusId, onSent }: EventFormProps) {
           ) : (
             <>
               <Send size={18} color={theme.onEventFab} strokeWidth={2.25} />
-              <Text style={[styles.submitText, { color: theme.onEventFab }]}>Send for review</Text>
+              <Text style={[styles.submitText, { color: theme.onEventFab }]}>
+                {moderator ? 'Publish event' : 'Send for review'}
+              </Text>
             </>
           )}
         </AnimatedPressable>
         <Text style={[styles.footnote, { color: theme.textSecondary }]}>
-          Until it’s approved, only you can see it.
+          {moderator
+            ? `Everyone on ${campusName ?? 'your campus'} sees it right away.`
+            : 'Until it’s approved, only you can see it.'}
         </Text>
       </View>
     </>
