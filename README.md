@@ -10,21 +10,21 @@ La **home** sta in una schermata sola, senza scorrere. In alto ci sono l'icona d
 
 | Livello | Tecnologia |
 |---|---|
-| App | Expo SDK 57 (React Native) + TypeScript + Expo Router |
+| App | Expo SDK 58 (React Native) + TypeScript + Expo Router |
 | Interfaccia | [PanelUI](https://panelui.dev/docs/components) (Uniwind / Tailwind 4); mappa a immagine con Gesture Handler + Reanimated ([ADR 0005](docs/adr/0005-mappa-a-immagine.md)) |
 | Backend | Supabase (API automatiche, Auth, Storage) |
 | Database | PostgreSQL + PostGIS |
 | Package manager | Bun |
 | Test | Jest (`jest-expo`) + React Native Testing Library |
-| CI | GitHub Actions |
-| Build e rilascio | EAS Build + EAS Update |
+| CI | GitHub Actions: [`.github/workflows/ci.yml`](.github/workflows/ci.yml) (vedi [Come lavoriamo](#come-lavoriamo)) |
+| Build e rilascio | EAS Build + EAS Update: **pianificati** ([ADR 0001](docs/adr/0001-stack-tecnologico.md)), non ancora configurati (nel repository non c'è `eas.json`) |
 
 Le motivazioni sono in [`docs/adr/`](docs/adr/).
 
 ## Prerequisiti
 
-- [Bun](https://bun.sh) (la versione è fissata in `package.json` → `packageManager`)
-- Node.js LTS (la versione è in `.nvmrc`): Expo lo richiede per alcuni comandi
+- [Bun](https://bun.sh) (la versione è fissata in `package.json` → `packageManager`; la CI usa la stessa)
+- Node.js 24 LTS (la versione è in `.nvmrc`: con nvm basta `nvm use`): Expo lo richiede per alcuni comandi
 - [Docker Desktop](https://www.docker.com/products/docker-desktop/) avviato: serve per Supabase in locale
 - Sul telefono: **Expo Go** basta. Una [development build](#development-build) serve solo se aggiungete librerie con codice nativo che Expo Go non include.
 
@@ -36,7 +36,7 @@ bun run db:start       # avvia Supabase in Docker, applica migrazioni e dati di 
 cp .env.example .env.local
 ```
 
-`bun run db:start` stampa l'**API URL** e la chiave **Publishable** (nelle versioni meno recenti della CLI si chiama *anon key*): copiale in `.env.local`.
+`bun run db:start` stampa l'**API URL** e la chiave **Publishable** (nelle versioni meno recenti della CLI si chiama *anon key*): copiale in `.env.local`. Attenzione: `.env.example` contiene l'URL del progetto in **cloud**; per lavorare sul database locale va sostituito con l'API URL stampato da `db:start` (vedi [Il database: in locale e in cloud](#il-database-in-locale-e-in-cloud)).
 
 > **Telefono fisico:** `127.0.0.1` per il telefono è il telefono stesso. In `.env.local` usa l'IP del tuo computer nella rete Wi-Fi (es. `http://192.168.1.20:54321`), con telefono e computer sulla stessa rete.
 
@@ -55,7 +55,7 @@ bun expo run:android   # serve Android Studio; oppure
 bun expo run:ios       # serve un Mac con Xcode
 ```
 
-In alternativa la build si fa in cloud con EAS: `bunx eas-cli build --profile development` (al primo uso `bunx eas-cli build:configure`).
+In alternativa la build si può fare in cloud con EAS: `bunx eas-cli build --profile development`. EAS non è ancora configurato: il primo `bunx eas-cli build:configure` crea `eas.json`, che va aggiunto con una pull request.
 
 La dashboard locale di Supabase (Studio) è su http://127.0.0.1:54323.
 
@@ -64,14 +64,14 @@ La dashboard locale di Supabase (Studio) è su http://127.0.0.1:54323.
 | Comando | Cosa fa |
 |---|---|
 | `bun run start` | Avvia l'app in sviluppo |
-| `bun run check` | Lint + controllo dei tipi + test (lo stesso controllo della CI) |
+| `bun run check` | Lint + controllo dei tipi + test (lo stesso controllo del job `check` della CI) |
 | `bun run lint` | ESLint |
 | `bun run typecheck` | `tsc --noEmit` |
 | `bun run test` | Jest |
 | `bun run db:start` / `db:stop` | Avvia / ferma Supabase in locale |
 | `bun run db:reset` | Ricrea il database da zero: migrazioni + `supabase/seed.sql` |
 | `bun run db:test` | Test del database (pgTAP) in `supabase/tests/database/` |
-| `bun run db:types` | Genera i tipi TypeScript dallo schema in `src/data/database.types.ts` |
+| `bun run db:types` | Genera `src/data/database.types.ts` dallo schema del **progetto in cloud** (`--project-id`; serve `bunx supabase login`): le migrazioni non ancora portate in cloud non ci sono |
 | `bun expo install <pacchetto>` | Installa una libreria nella versione compatibile con l'SDK |
 
 ## Struttura
