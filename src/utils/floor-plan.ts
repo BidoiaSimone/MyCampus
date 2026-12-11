@@ -1,4 +1,5 @@
 import type { FloorPlan, PlanSpot } from '@/data/types';
+import { fixedMapSize } from './map-layout';
 
 /** Le colonne della piantina di un piano (`building_floors`), così come arrivano da Supabase. */
 export type FloorPlanRow = {
@@ -36,4 +37,21 @@ export function containSize(box: Size, image: Size): Size {
   if (box.width <= 0 || box.height <= 0) return { width: 0, height: 0 };
   const scale = Math.min(box.width / image.width, box.height / image.height);
   return { width: image.width * scale, height: image.height * scale };
+}
+
+/** Quanti pixel dell'immagine ci vogliono per ogni punto dello schermo perché resti nitida. */
+export const PLAN_PIXELS_PER_POINT = 2;
+
+/**
+ * La misura fissa della piantina grande (tutto schermo), come la mappa del campus: copre il
+ * riquadro ed è `MAP_SCALE` volte più grande, così si trascina. Ma le piantine sono quasi tutte
+ * orizzontali e il riquadro è verticale: coprirlo in altezza le farebbe enormi e sgranate. Allora
+ * la larghezza non supera `PLAN_PIXELS_PER_POINT` pixel dell'immagine per punto (resta nitida),
+ * a meno che il riquadro stesso sia più largo (tablet): lì sta almeno tutta dentro (`contain`).
+ */
+export function fixedPlanSize(box: Size, image: Size): Size {
+  const big = fixedMapSize(box, image);
+  const sharpWidth = image.width / PLAN_PIXELS_PER_POINT;
+  const width = Math.max(Math.min(big.width, sharpWidth), containSize(box, image).width);
+  return { width, height: (width * image.height) / image.width };
 }

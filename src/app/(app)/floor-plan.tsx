@@ -1,174 +1,141 @@
-import { router, useLocalSearchParams } from 'expo-router';
-import { ChevronLeft, MapPin } from 'lucide-react-native';
-import { AnimatedPressable } from 'panelui-native/primitives/animated-pressable';
-import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useLocalSearchParams } from 'expo-router';
+import { useCallback, useMemo, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 
 import { AsyncView } from '@/components/async-view';
-import { FloorPlanImage, NoFloorPlan } from '@/components/floor-plan';
+import { DraggableSurface } from '@/components/draggable-surface';
+import { FloorPlanCanvas, NoFloorPlan } from '@/components/floor-plan';
+import { MapChips } from '@/components/map-chips';
+import { MapFrame } from '@/components/map-frame';
 import { fetchFloor } from '@/data/places';
-import type { FloorWithPlaces } from '@/data/types';
+import type { FloorPlan, FloorWithPlaces } from '@/data/types';
 import { useAsync } from '@/hooks/use-async';
 import { useTheme } from '@/hooks/use-theme';
-import { Fonts } from '@/theme';
+import { fixedPlanSize } from '@/utils/floor-plan';
 import { floorName } from '@/utils/format-floor';
+import type { Size } from '@/utils/map-layout';
 
-/** Lo spazio tra il bordo della cornice e la piantina. */
-const FRAME_PADDING = 10;
+/** Il centro della piantina: da lì si parte e lì si torna col mirino. */
+const CENTER = { x: 0.5, y: 0.5 };
+
+/** Il luogo scelto dalla riga in basso; `n` cambia a ogni tocco, anche sullo stesso luogo. */
+type Selection = { id: string; n: number };
 
 /**
- * La piantina di un piano a tutto schermo: indaco, con il nome del piano giallo accanto a
- * indietro e la piantina nella cornice, grande quanto lo schermo permette (non si ingrandisce,
- * come la mappa del campus). Con `place` il luogo è segnato e il suo nome è sotto.
+ * La piantina di un piano a tutto schermo, come la mappa del campus: indaco, il nome del piano
+ * in giallo accanto a indietro, la piantina nella cornice bianca (si trascina, non si ingrandisce)
+ * e sotto i luoghi segnati da toccare per portarci la piantina. Con `place` si apre già su quel
+ * luogo, segnato.
  */
 export default function FloorPlanScreen() {
   const { floor: floorId, place } = useLocalSearchParams<{ floor: string; place?: string }>();
   const floor = useAsync(() => fetchFloor(Number(floorId)), [floorId]);
-  const theme = useTheme();
-  const insets = useSafeAreaInsets();
   const data = floor.data;
 
-  return (
-    <View
-      style={[
-        styles.screen,
-        {
-          backgroundColor: theme.buildingHero,
-          paddingTop: insets.top + 4,
-          paddingBottom: insets.bottom + 16,
-        },
-      ]}>
-      <View style={styles.bar}>
-        <AnimatedPressable
-          accessibilityRole="button"
-          accessibilityLabel="Back"
-          hitSlop={6}
-          pressScale={0.9}
-          onPress={() => router.back()}
-          style={[styles.round, { backgroundColor: theme.heroButton }]}>
-          <ChevronLeft size={22} color={theme.onBuildingHero} strokeWidth={2} />
-        </AnimatedPressable>
-        {data ? (
-          <View style={styles.titles}>
-            <Text
-              accessibilityRole="header"
-              numberOfLines={1}
-              style={[styles.title, { color: theme.buildingHeroTitle }]}>
-              {floorName(data)}
-            </Text>
-            <Text numberOfLines={1} style={[styles.subtitle, { color: theme.buildingHeroMuted }]}>
-              {data.building.name}
-            </Text>
-          </View>
-        ) : null}
-      </View>
-
-      <AsyncView {...floor}>{(loaded) => <PlanFrame floor={loaded} placeId={place} />}</AsyncView>
-    </View>
-  );
+  if (!data) {
+    return (
+      <MapFrame title="Floor plan" overline="Floor plan">
+        <AsyncView {...floor}>{() => null}</AsyncView>
+      </MapFrame>
+    );
+  }
+  return <FloorPlanView floor={data} placeId={place} />;
 }
 
-function PlanFrame({ floor, placeId }: { floor: FloorWithPlaces; placeId?: string }) {
+function FloorPlanView({ floor, placeId }: { floor: FloorWithPlaces; placeId?: string }) {
   const theme = useTheme();
-  const [height, setHeight] = useState(0);
-  const place = placeId ? floor.places.find((item) => item.id === placeId) : undefined;
   const name = floorName(floor);
+  const opened = placeId ? floor.places.find((p) => p.id === placeId) : undefined;
+  const marked = useMemo(
+    () =>
+      floor.places
+        .filter((p) => p.spot)
+        .sort((a, b) => a.name.localeCompare(b.name)),
+    [floor.places],
+  );
+  const [selection, setSelection] = useState<Selection | null>(
+    opened?.spot ? { id: opened.id, n: 0 } : null,
+  );
+  const selected = marked.find((p) => p.id === selection?.id) ?? null;
 
-  if (!floor.plan) {
-    return (
-      <View style={styles.body}>
-        <NoFloorPlan message="We’re drawing it." />
-      </View>
+  let footer = null;
+  if (floor.plan && marked.length > 0) {
+    footer = (
+      <MapChips
+        caption={
+          opened && !opened.spot
+            ? `${opened.name} isn’t marked on the plan yet`
+            : 'Tap a place to find it on the plan'
+        }
+        hint="Moves the plan to this place"
+        items={marked.map((p) => ({ id: p.id, name: p.name, dot: theme.planSpot }))}
+        selectedId={selected?.id ?? null}
+        onSelect={(id) => setSelection((current) => ({ id, n: (current?.n ?? 0) + 1 }))}
+      />
     );
   }
 
   return (
-    <View style={styles.body}>
-      <View style={styles.area} onLayout={(event) => setHeight(event.nativeEvent.layout.height)}>
-        <View style={[styles.frame, { backgroundColor: theme.planCard }]}>
-          {height > 0 ? (
-            <FloorPlanImage
-              plan={floor.plan}
-              floorName={name}
-              maxHeight={height - FRAME_PADDING * 2}
-              spot={place?.spot}
-              spotName={place?.name}
-            />
-          ) : null}
+    <MapFrame
+      title={name}
+      overline={`${floor.building.name} · Floor plan`}
+      insideColor={floor.plan ? theme.planBackdrop : undefined}
+      footer={footer}>
+      {floor.plan ? (
+        <DraggablePlan
+          plan={floor.plan}
+          floorName={name}
+          selected={selected}
+          focusKey={selection?.n ?? 0}
+          onRecenter={() => setSelection(null)}
+        />
+      ) : (
+        <View style={styles.empty}>
+          <NoFloorPlan message="We’re drawing it." />
         </View>
-      </View>
+      )}
+    </MapFrame>
+  );
+}
 
-      {place ? (
-        <View
-          style={[styles.label, { backgroundColor: theme.planSpot, borderColor: theme.planCard }]}>
-          <MapPin size={14} color={theme.onPlanSpot} strokeWidth={2.25} />
-          <Text numberOfLines={1} style={[styles.labelText, { color: theme.onPlanSpot }]}>
-            {place.spot ? place.name : `${place.name} isn’t marked on the plan yet`}
-          </Text>
-        </View>
-      ) : null}
-    </View>
+type DraggablePlanProps = {
+  plan: FloorPlan;
+  floorName: string;
+  /** Il luogo scelto: è segnato e la piantina ci va sopra. */
+  selected: { name: string; spot: { x: number; y: number } | null } | null;
+  focusKey: number;
+  onRecenter: () => void;
+};
+
+function DraggablePlan({ plan, floorName: name, selected, focusKey, onRecenter }: DraggablePlanProps) {
+  const sizeFor = useCallback((box: Size) => fixedPlanSize(box, plan.size), [plan.size]);
+
+  return (
+    <DraggableSurface
+      sizeFor={sizeFor}
+      home={CENTER}
+      focus={selected?.spot ?? null}
+      focusKey={focusKey}
+      hint="Drag the plan to see the rest"
+      recenterLabel="Back to the whole floor"
+      onRecenter={onRecenter}>
+      {(size) => (
+        <FloorPlanCanvas
+          plan={plan}
+          size={size}
+          floorName={name}
+          spot={selected?.spot}
+          spotName={selected?.name}
+        />
+      )}
+    </DraggableSurface>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    gap: 16,
-  },
-  bar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingHorizontal: 20,
-  },
-  round: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  titles: {
-    flex: 1,
-    gap: 2,
-  },
-  title: {
-    fontFamily: Fonts.bold,
-    fontSize: 18,
-  },
-  subtitle: {
-    fontFamily: Fonts.regular,
-    fontSize: 12,
-  },
-  body: {
-    flex: 1,
-    gap: 14,
-    paddingHorizontal: 20,
-  },
-  area: {
+  empty: {
     flex: 1,
     justifyContent: 'center',
-  },
-  frame: {
-    padding: FRAME_PADDING,
-    borderRadius: 22,
-  },
-  label: {
-    alignSelf: 'center',
-    maxWidth: '100%',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    height: 34,
-    paddingHorizontal: 14,
-    borderRadius: 17,
-    borderWidth: 2,
-  },
-  labelText: {
-    flexShrink: 1,
-    fontFamily: Fonts.bold,
-    fontSize: 13,
+    padding: 16,
   },
 });

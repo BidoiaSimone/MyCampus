@@ -7,8 +7,10 @@ import { useTheme } from '@/hooks/use-theme';
 import { Fonts } from '@/theme';
 
 type MapHeroProps = {
-  /** Il nome del campus, in giallo accanto al tasto indietro. */
+  /** Il nome del campus (o del piano), in giallo accanto al tasto indietro. */
   title: string;
+  /** La riga piccola sopra il titolo; di solito 'Campus map'. */
+  overline?: string;
   onBack: () => void;
 };
 
@@ -17,7 +19,7 @@ type MapHeroProps = {
  * nome del campus in giallo. Sta sull'indaco della schermata e lascia tutto il resto alla mappa.
  * Sostituisce la barra della Stack (la schermata ha `headerShown: false`), come nel profilo.
  */
-export function MapHero({ title, onBack }: MapHeroProps) {
+export function MapHero({ title, overline = 'Campus map', onBack }: MapHeroProps) {
   const insets = useSafeAreaInsets();
   const theme = useTheme();
 
@@ -33,7 +35,9 @@ export function MapHero({ title, onBack }: MapHeroProps) {
         <ChevronLeft size={22} color={theme.onMapHero} strokeWidth={2} />
       </AnimatedPressable>
       <View style={styles.texts}>
-        <Text style={[styles.overline, { color: theme.mapHeroMuted }]}>Campus map</Text>
+        <Text numberOfLines={1} style={[styles.overline, { color: theme.mapHeroMuted }]}>
+          {overline}
+        </Text>
         <Text
           accessibilityRole="header"
           numberOfLines={1}
