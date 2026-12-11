@@ -134,6 +134,13 @@ file_size_limit = "5MiB"
 allowed_mime_types = ["image/jpeg", "image/png", "image/webp"]
 objects_path = "./storage/building-photos"
 
+# Le piantine dei piani: stesse impostazioni della migrazione 20261211180000_floor_plans.sql.
+[storage.buckets.floor-plans]
+public = true
+file_size_limit = "10MiB"
+allowed_mime_types = ["image/png", "image/webp", "image/jpeg"]
+objects_path = "./storage/floor-plans"
+
 # Uncomment to configure local storage buckets
 # [storage.buckets.images]
 # public = false

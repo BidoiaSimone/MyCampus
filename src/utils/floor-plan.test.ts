@@ -1,4 +1,11 @@
-import { containSize, toFloorPlan, toPlanSpot } from './floor-plan';
+import { MAP_SCALE } from './map-layout';
+import {
+  containSize,
+  fixedPlanSize,
+  PLAN_PIXELS_PER_POINT,
+  toFloorPlan,
+  toPlanSpot,
+} from './floor-plan';
 
 const url = (path: string) => `https://example.test/floor-plans/${path}`;
 
@@ -66,5 +73,27 @@ describe('containSize', () => {
       width: 0,
       height: 0,
     });
+  });
+});
+
+describe('fixedPlanSize', () => {
+  const phone = { width: 360, height: 560 };
+
+  it('is as big as the campus map when that keeps the plan sharp', () => {
+    // verticale: coprire il riquadro non la ingrandisce troppo
+    const size = fixedPlanSize(phone, { width: 2120, height: 1800 });
+    expect(size.height).toBeCloseTo(560 * MAP_SCALE);
+    expect(size.width).toBeCloseTo((560 * MAP_SCALE * 2120) / 1800);
+  });
+
+  it('stops at PLAN_PIXELS_PER_POINT for a wide plan, keeping its shape', () => {
+    const size = fixedPlanSize(phone, { width: 2120, height: 512 });
+    expect(size.width).toBeCloseTo(2120 / PLAN_PIXELS_PER_POINT);
+    expect(size.height).toBeCloseTo((size.width * 512) / 2120);
+  });
+
+  it('still fits the whole plan in a box wider than that (tablet)', () => {
+    const size = fixedPlanSize({ width: 1300, height: 900 }, { width: 2120, height: 512 });
+    expect(size.width).toBeCloseTo(1300);
   });
 });

@@ -170,6 +170,8 @@ export const Colors = {
     planSpot: '#FFC93C',
     planSpotBorder: '#3730A3',
     onPlanSpot: '#1E1B4B',
+    // Il fondo delle piantine (lo stesso dei PNG): riempie la cornice dove la piantina non arriva.
+    planBackdrop: '#E3E3E8',
     planEmpty: '#E4E3F3',
     planEmptyBadge: '#FFFFFF',
     onPlanEmpty: '#4B4A6E',
@@ -321,6 +323,7 @@ export const Colors = {
     planSpot: '#FFC93C',
     planSpotBorder: '#1E1B4B',
     onPlanSpot: '#1E1B4B',
+    planBackdrop: '#1E1E21',
     planEmpty: '#24233F',
     planEmptyBadge: '#1C1B33',
     onPlanEmpty: '#B4B4CC',

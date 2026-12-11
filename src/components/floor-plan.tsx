@@ -34,10 +34,40 @@ export function FloorPlanImage({
   spot,
   spotName,
 }: FloorPlanImageProps) {
-  const theme = useTheme();
-  const dark = useColorScheme() === 'dark';
   const [width, setWidth] = useState(0);
   const size = containSize({ width, height: maxHeight }, plan.size);
+
+  return (
+    <View
+      style={[styles.box, { height: size.height }]}
+      onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
+      <FloorPlanCanvas
+        plan={plan}
+        size={size}
+        floorName={floorName}
+        spot={spot}
+        spotName={spotName}
+      />
+    </View>
+  );
+}
+
+type FloorPlanCanvasProps = {
+  plan: FloorPlan;
+  /** Quanto è grande la piantina sullo schermo, in punti (stesso rapporto dell'immagine). */
+  size: { width: number; height: number };
+  floorName: string;
+  spot?: PlanSpot | null;
+  spotName?: string;
+};
+
+/**
+ * La piantina (chiara o scura secondo il tema) a una misura data, con il segno del luogo se
+ * c'è. La usano la card e la piantina a tutto schermo, che si trascina come la mappa.
+ */
+export function FloorPlanCanvas({ plan, size, floorName, spot, spotName }: FloorPlanCanvasProps) {
+  const theme = useTheme();
+  const dark = useColorScheme() === 'dark';
   const uri = dark && plan.darkUrl ? plan.darkUrl : plan.lightUrl;
   const label =
     spot && spotName
@@ -45,31 +75,22 @@ export function FloorPlanImage({
       : `Floor plan of ${floorName}`;
 
   return (
-    <View
-      style={[styles.box, { height: size.height }]}
-      onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
-      <View style={size} accessible accessibilityRole="image" accessibilityLabel={label}>
-        <Image
-          source={{ uri }}
-          style={StyleSheet.absoluteFill}
-          contentFit="fill"
-          transition={150}
-        />
-        {spot ? (
-          <View
-            style={[
-              styles.spot,
-              {
-                left: spot.x * size.width - SPOT_SIZE / 2,
-                top: spot.y * size.height - SPOT_SIZE / 2,
-                backgroundColor: theme.planSpot,
-                borderColor: theme.planSpotBorder,
-              },
-            ]}>
-            <MapPin size={14} color={theme.onPlanSpot} strokeWidth={2.5} />
-          </View>
-        ) : null}
-      </View>
+    <View style={size} accessible accessibilityRole="image" accessibilityLabel={label}>
+      <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="fill" transition={150} />
+      {spot ? (
+        <View
+          style={[
+            styles.spot,
+            {
+              left: spot.x * size.width - SPOT_SIZE / 2,
+              top: spot.y * size.height - SPOT_SIZE / 2,
+              backgroundColor: theme.planSpot,
+              borderColor: theme.planSpotBorder,
+            },
+          ]}>
+          <MapPin size={14} color={theme.onPlanSpot} strokeWidth={2.5} />
+        </View>
+      ) : null}
     </View>
   );
 }
