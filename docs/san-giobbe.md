@@ -11,9 +11,9 @@ con lo stesso metodo usato per il campus scientifico.
 | L'edificio `bec` (Biblioteca di Area Economica, Cannaregio 810), senza pin né piani | stessa migrazione |
 | La ricerca guidata mostra solo gli edifici e i luoghi del campus scelto nel profilo | `src/data/places.ts`, passi 2 e 3 |
 | Test del database | `supabase/tests/database/09_san_giobbe.test.sql` |
-| La mappa chiara e scura, ricalcata dalla piantina del campus, **senza pin** e con colori provvisori | `supabase/storage/campus-maps/san-giobbe/`, `scripts/san-giobbe-map.py`, migrazione `20261211140000_san_giobbe_map.sql` |
+| La mappa chiara e scura dalle sagome di OpenStreetMap, con il pin della BEC e colori provvisori | `supabase/storage/campus-maps/san-giobbe/`, `scripts/san-giobbe-map.py` (dati in `scripts/data/san-giobbe.osm`), migrazione `20261211140000_san_giobbe_map.sql` |
 
-Cosa vede oggi chi sceglie San Giobbe: home con il nome del campus, la mappa (senza pin), ricerca guidata con *We haven't mapped this service in
+Cosa vede oggi chi sceglie San Giobbe: home con il nome del campus, la mappa (con il solo pin della BEC), ricerca guidata con *We haven't mapped this service in
 any building yet.*, eventi del campus (vuoti finché non se ne propongono). Niente si rompe.
 
 Prima di questa modifica la ricerca non guardava il campus: appena San Giobbe avesse avuto dei

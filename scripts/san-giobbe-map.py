@@ -1,113 +1,259 @@
-"""La mappa del campus San Giobbe: un SVG per tema, ricalcato dalla piantina Mappa_Campus.pdf.
+"""La mappa del campus San Giobbe, disegnata dai dati di OpenStreetMap.
 
-Per cambiare i colori degli edifici basta GROUP_COLORS qui sotto, poi:
-    python3 scripts/san-giobbe-map.py /tmp/sg
+Uso:
+    pip install shapely
+    python3 scripts/san-giobbe-map.py scripts/data/san-giobbe.osm /tmp/sg
     rsvg-convert -w 1440 -h 2560 /tmp/sg/light.svg -o supabase/storage/campus-maps/san-giobbe/light.png
     rsvg-convert -w 1440 -h 2560 /tmp/sg/dark.svg  -o supabase/storage/campus-maps/san-giobbe/dark.png
 (rsvg-convert su Mac: `brew install librsvg`; serve il font Inter installato.)
-e si ricaricano i file con `bunx supabase seed buckets --linked`.
+Poi si ricaricano i file con `bunx supabase seed buckets --linked`. Lo script stampa anche la
+posizione del pin della BEC (map_x, map_y) da mettere nella migrazione.
 
-Le coordinate sono in pixel della piantina PDF (827 di larghezza); X() e Y() le portano sulla
-tela 1440x2560, la stessa dimensione della mappa dello scientifico."""
+I dati: export di openstreetmap.org (pulsante Export) della zona del campus, licenza ODbL:
+la mappa riporta "© OpenStreetMap contributors", come chiede la licenza.
+
+Orientamento: il campus è una striscia lunga da sud-ovest a nord-est. La mappa la gira in verticale
+con il nord-est in alto (il nord è quindi in alto a sinistra), così sta tutta in un telefono e
+somiglia a quello che si vede su Google Maps. ROTATE_DEG cambia la rotazione.
+
+Colori: provvisori finché non vediamo il cartello del campus. Si cambiano in GROUP_COLORS.
+"""
+import math
+import os
 import sys
+import xml.etree.ElementTree as ET
+
+from shapely.geometry import LineString, Point, Polygon, box
+import warnings
+from shapely.ops import polygonize, transform, unary_union
+warnings.filterwarnings('ignore', category=DeprecationWarning)
 
 W, H = 1440, 2560
-S = 2.2
-def X(x): return (x - 62) * S + 73
-def Y(y): return (y - 175) * S + 200
-def R(x, y, w, h):  # rect in PDF px -> canvas
-    return (X(x), Y(y), w * S, h * S)
+ROTATE_DEG = 90 - 40.5   # l'asse del campus è a 40.5° (verso nord-est): lo si porta in verticale
+LAT0, LON0 = 45.4452, 12.3190
 
-# Buildings grouped by complex. Colours are placeholders until we see the campus sign:
-# change only the GROUP_COLORS table below.
-GROUPS = {
-    # The complex next to Ponte Solesin, on the side away from the lagoon: on the satellite view
-    # that is where "Biblioteca Area Economica (BEC)" sits.
-    'north-west': [R(78,197,60,213), R(138,255,232,35), R(330,208,40,47), R(348,290,22,85),
-                   R(160,375,210,35)],
-    'north-west-inner': [R(165,297,95,28), R(267,297,61,28), R(165,335,95,28), R(267,335,61,28)],
-    'north': [R(382,459,229,34), R(382,493,55,54), R(437,503,18,35), R(382,547,230,35)],
-    'middle-row': [R(382,596,69,44), R(467,596,21,44), R(500,596,49,44), R(561,596,62,44)],
-    'east-head': [R(482,648,107,54)],
-    'west-pavilions': [R(384,y0,77,y1-y0) for y0,y1 in
-                       [(665,703),(713,757),(767,803),(818,858),(868,907),(922,962),(977,1030)]],
-    'east-pavilions': [R(482,y0,88,y1-y0) for y0,y1 in
-                       [(712,755),(765,803),(818,858),(868,907),(922,962),(977,1030)]],
-}
-# (fill, stroke) light, (fill, stroke) dark — same palette as the Scientifico map.
+CAMPUS_AREAS = ['241097126', '492743857']          # amenity=university, "San Giobbe Università Ca' Foscari - Economia"
+BEC_BUILDING = '241097113'                         # building=university, name=Biblioteca di Economia
+RESIDENCE = ['1022199766', '1022199767']           # Residenza Universitaria Ca' Foscari, Residenza Ca'Foscari
+
+# Gruppi di edifici e colori (riempimento, contorno) per tema. Provvisori.
 GROUP_COLORS = {
-    'north-west':       (('#FDD5DE', '#F2577A'), ('#7E3343', '#F0365E')),
-    'north-west-inner': (('#FDD5DE', '#F2577A'), ('#7E3343', '#F0365E')),
-    'north':            (('#DEDCFB', '#8D86F0'), ('#43477D', '#7A7AF0')),
-    'middle-row':       (('#FEE6D8', '#F7A35E'), ('#7D5631', '#F08A30')),
-    'east-head':        (('#C9F3EE', '#3DD2C2'), ('#1C6E66', '#21D8C4')),
-    'west-pavilions':   (('#CDE6FB', '#3FA0EE'), ('#1D4F7D', '#1E8CF0')),
-    'east-pavilions':   (('#D8F3DF', '#5FCF7E'), ('#2F6B40', '#36C95E')),
+    'campus':    {'light': ('#CDE6FB', '#3FA0EE'), 'dark': ('#1D4F7D', '#1E8CF0')},
+    'bec':       {'light': ('#FDD5DE', '#F2577A'), 'dark': ('#7E3343', '#F0365E')},
+    'residence': {'light': ('#F4D3F6', '#D85FE3'), 'dark': ('#6E2E79', '#E063F0')},
 }
 THEMES = {
-    'light': dict(bg='#E4E4E9', ground='#F9F8F5', street='#FFFFFF', edge='#D6D6DC',
-                  water='#B3D6F2', water_text='#3C7FC0', text='#8A8A90', strong='#1C1C1E',
-                  route='#34A853', idx=0),
-    'dark':  dict(bg='#1E1E21', ground='#2C2C2F', street='#48484C', edge='#3A3A3E',
-                  water='#132C4F', water_text='#5C9BE0', text='#9A9AA0', strong='#F2F2F5',
-                  route='#34C759', idx=1),
+    'light': dict(water='#B3D6F2', land='#E9E9EE', city='#DADAE0', ground='#F9F8F5', grass='#DCEED6',
+                  text='#8A8A90', water_text='#3C7FC0', credit='#A0A0A6', bridge='#FFFFFF', bridge_edge='#C9C9CF'),
+    'dark':  dict(water='#132C4F', land='#232326', city='#2E2E32', ground='#2C2C2F', grass='#1F3324',
+                  text='#9A9AA0', water_text='#5C9BE0', credit='#6E6E74', bridge='#48484C', bridge_edge='#58585C'),
 }
 
-def rect(r, fill, stroke=None, sw=0, rx=0):
-    x, y, w, h = r
-    s = f' stroke="{stroke}" stroke-width="{sw}"' if stroke else ''
-    return f'<rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{h:.1f}" rx="{rx}" fill="{fill}"{s}/>'
 
-def poly(points, fill, stroke=None, sw=0):
-    pts = ' '.join(f'{X(x):.1f},{Y(y):.1f}' for x, y in points)
+def load(path):
+    root = ET.parse(path).getroot()
+    nodes = {n.get('id'): (float(n.get('lat')), float(n.get('lon'))) for n in root.iter('node')}
+    ways = {}
+    for w in root.findall('way'):
+        tags = {t.get('k'): t.get('v') for t in w.findall('tag')}
+        pts = [nodes[nd.get('ref')] for nd in w.findall('nd') if nd.get('ref') in nodes]
+        ways[w.get('id')] = (tags, pts)
+    rels = []
+    for r in root.findall('relation'):
+        tags = {t.get('k'): t.get('v') for t in r.findall('tag')}
+        rels.append((tags, [m.get('ref') for m in r.findall('member') if m.get('type') == 'way']))
+    return ways, rels
+
+
+def metres(p):
+    lat, lon = p
+    x = (lon - LON0) * 111320 * math.cos(math.radians(LAT0))
+    y = (lat - LAT0) * 110540
+    a = math.radians(ROTATE_DEG)
+    return (x * math.cos(a) - y * math.sin(a), x * math.sin(a) + y * math.cos(a))
+
+
+class Frame:
+    """Da metri (già ruotati) a pixel, con il campus centrato e tutta la striscia dentro."""
+    def __init__(self, campus):
+        minx, miny, maxx, maxy = campus.bounds
+        self.s = min(W * 0.84 / (maxx - minx), H * 0.80 / (maxy - miny))
+        self.cx, self.cy = (minx + maxx) / 2, (miny + maxy) / 2
+
+    def px(self, p):
+        x, y = p
+        return (W / 2 + (x - self.cx) * self.s, H / 2 - (y - self.cy) * self.s)
+
+    def _xy(self, x, y, z=None):
+        return (W / 2 + (x - self.cx) * self.s, H / 2 - (y - self.cy) * self.s)
+
+    def poly(self, g):
+        return transform(self._xy, g)
+
+    def line(self, g):
+        return transform(self._xy, g)
+
+
+def svg_path(g):
+    parts = []
+    geoms = getattr(g, 'geoms', [g])
+    for p in geoms:
+        if p.is_empty or p.geom_type != 'Polygon':
+            continue
+        for ring in [p.exterior, *p.interiors]:
+            c = list(ring.coords)
+            parts.append('M' + ' L'.join(f'{x:.1f},{y:.1f}' for x, y in c) + ' Z')
+    return ' '.join(parts)
+
+
+def path(g, fill, stroke=None, sw=0):
+    d = svg_path(g)
+    if not d:
+        return ''
     s = f' stroke="{stroke}" stroke-width="{sw}" stroke-linejoin="round"' if stroke else ''
-    return f'<polygon points="{pts}" fill="{fill}"{s}/>'
+    return f'<path d="{d}" fill="{fill}" fill-rule="evenodd"{s}/>'
 
-def text(x, y, s, size, fill, weight=600, rotate=None, anchor='middle', spacing=0):
-    t = f' transform="rotate({rotate} {x:.1f} {y:.1f})"' if rotate is not None else ''
+
+def text(x, y, s, size, fill, weight=600, angle=0):
     return (f'<text x="{x:.1f}" y="{y:.1f}" font-family="Inter" font-size="{size}" font-weight="{weight}" '
-            f'fill="{fill}" text-anchor="{anchor}" letter-spacing="{spacing}"{t}>{s}</text>')
+            f'fill="{fill}" text-anchor="middle" dominant-baseline="middle" '
+            f'transform="rotate({angle:.1f} {x:.1f} {y:.1f})">{s}</text>')
 
-def build(theme):
-    t = THEMES[theme]; i = t['idx']; out = []
-    out.append(f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">')
-    out.append(f'<rect width="{W}" height="{H}" fill="{t["bg"]}"/>')
-    # Water beyond Fondamenta San Giobbe (a fondamenta always runs along a canal).
-    out.append(f'<rect x="0" y="{Y(1065):.1f}" width="{W}" height="{H - Y(1065):.1f}" fill="{t["water"]}"/>')
-    # Lagoon on the right: on the satellite view the campus faces the lagoon on its north-west
-    # side, which is the right side here (the PDF has the station at the top, i.e. south-west up).
-    # The diagonal cut of the PDF's campus outline is the shoreline.
-    out.append(poly([(650,0),(900,0),(900,1065),(598,1065),(598,715),(650,645)], t['water']))
-    # Campus ground: north-west complex, the square by Ponte Solesin, the main complex.
-    out.append(poly([(70,190),(372,190),(372,410),(70,410)], t['ground']))
-    out.append(poly([(372,80),(650,80),(650,645),(598,715),(598,1030),(382,1030),(382,437),(372,437)], t['ground']))
-    # Streets and walkways, white with a thin edge like the Scientifico map.
-    streets = [R(20,410,630,27), R(358,437,24,593), R(0,1030,598,35)]
-    for r in streets: out.append(rect(r, t['street'], t['edge'], 3))
-    for r in streets: out.append(rect((r[0]+3, r[1]+3, r[2]-6, r[3]-6), t['street']))
-    # Route from the station over Ponte Solesin to the north entrance (dashed, like the cycle path).
-    out.append(f'<line x1="{X(408):.1f}" y1="0" x2="{X(408):.1f}" y2="{Y(425):.1f}" stroke="{t["route"]}" '
-               f'stroke-width="7" stroke-dasharray="22 16" stroke-linecap="round"/>')
-    # Buildings.
-    # Two passes per group: outline (stroke 8, half of it outside), then fills on top. Pieces that
-    # touch merge into one building with a single outline; separate pieces keep their own.
-    for g, rects in GROUPS.items():
-        fill, stroke = GROUP_COLORS[g][i]
-        for r in rects: out.append(rect(r, fill, stroke, 8, rx=0))
-        for r in rects: out.append(rect(r, fill, rx=0))
-    # Labels.
-    out.append(text(X(408) + 30, 90, 'Ponte Solesin', 40, t['text'], 600, anchor='start'))
-    out.append(text(X(408) + 30, 140, 'Stazione Santa Lucia', 32, t['text'], 500, anchor='start'))
-    out.append(text(X(370), Y(740), 'Calle delle Beccarie', 40, t['text'], 600, rotate=-90))
-    out.append(text(W / 2, Y(1048) + 14, 'Fondamenta San Giobbe', 40, t['text'], 600))
-    out.append(text(W / 2, Y(1065) + 170, 'Canale di Cannaregio', 52, t['water_text'], 500))
-    out.append(text(X(624) + 18, Y(860), 'Laguna', 52, t['water_text'], 500, rotate=90))
-    out.append('</svg>')
-    return '\n'.join(out)
+
+def upright(angle):
+    """Angolo di un testo lungo una linea, senza che venga a testa in giù."""
+    while angle > 90:
+        angle -= 180
+    while angle < -90:
+        angle += 180
+    return angle
+
+
+def label_on_line(line, s, size, fill, weight=600, at=0.5):
+    p = line.interpolate(at, normalized=True)
+    a = line.interpolate(max(0, at - 0.05), normalized=True)
+    b = line.interpolate(min(1, at + 0.05), normalized=True)
+    ang = upright(math.degrees(math.atan2(b.y - a.y, b.x - a.x)))
+    return text(p.x, p.y, s, size, fill, weight, ang)
+
+
+def build(osm_path):
+    ways, rels = load(osm_path)
+
+    def poly_m(wid):
+        return Polygon([metres(p) for p in ways[wid][1]]).buffer(0)
+
+    campus_m = unary_union([poly_m(w) for w in CAMPUS_AREAS])
+    fr = Frame(unary_union([campus_m, *[poly_m(w) for w in RESIDENCE]]))
+    frame = box(0, 0, W, H)
+
+    # Terra e acqua: le linee di costa (isola di Venezia e laguna) più il bordo della tela
+    # dividono la tela in pezzi; è terra il pezzo che contiene edifici.
+    coast_ids = set()
+    for tags, members in rels:
+        if tags.get('name') in ('Venezia', 'Laguna di Venezia'):
+            coast_ids.update(members)
+    lines = [frame.exterior]
+    for wid in coast_ids:
+        if wid in ways and len(ways[wid][1]) > 1:
+            lines.append(LineString([fr.px(metres(p)) for p in ways[wid][1]]))
+    faces = list(polygonize(unary_union(lines)))
+    centroids = [fr.poly(poly_m(w)).centroid for w, (t, pts) in ways.items()
+                 if 'building' in t and len(pts) > 3]
+    land = unary_union([f for f in faces if sum(f.contains(c) for c in centroids) >= 3]).intersection(frame)
+
+    canals = unary_union([fr.poly(poly_m(w)) for w, (t, pts) in ways.items()
+                          if t.get('natural') == 'water' and len(pts) > 3]).intersection(frame)
+    land = land.difference(canals)
+
+    campus = fr.poly(campus_m)
+    grass = unary_union([fr.poly(poly_m(w)) for w, (t, pts) in ways.items()
+                         if t.get('landuse') == 'grass' and len(pts) > 3]).intersection(campus)
+
+    buildings = {'city': [], 'campus': [], 'bec': [], 'residence': []}
+    bec_area = fr.poly(poly_m('492743857'))
+    for wid, (t, pts) in ways.items():
+        if 'building' not in t or len(pts) < 4:
+            continue
+        g = fr.poly(poly_m(wid))
+        if not g.intersects(frame):
+            continue
+        if wid in RESIDENCE:
+            buildings['residence'].append(g)
+        elif bec_area.contains(g.representative_point()):
+            buildings['bec'].append(g)
+        elif campus.contains(g.representative_point()):
+            buildings['campus'].append(g)
+        else:
+            buildings['city'].append(g.intersection(frame))
+
+    bridges = [fr.poly(poly_m(w)) for w, (t, pts) in ways.items() if t.get('man_made') == 'bridge' and len(pts) > 3]
+
+    # Il pin della BEC: il punto più "dentro" l'edificio della biblioteca.
+    bec = unary_union(buildings['bec'])
+    from shapely.ops import polylabel
+    bec_main = max(getattr(bec, 'geoms', [bec]), key=lambda g: g.area)
+    pin = polylabel(bec_main, 1)
+
+    def named_line(name):
+        cands = [fr.line(LineString([metres(p) for p in pts])) for w, (t, pts) in ways.items()
+                 if t.get('name') == name and len(pts) > 1]
+        return max(cands, key=lambda l: l.length) if cands else None
+
+    def draw(theme):
+        th = THEMES[theme]
+        out = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">',
+               f'<rect width="{W}" height="{H}" fill="{th["water"]}"/>',
+               path(land, th['land']),
+               path(unary_union(buildings['city']), th['city']),
+               path(campus, th['ground']),
+               path(grass, th['grass'])]
+        for b in bridges:
+            out.append(path(b, th['bridge'], th['bridge_edge'], 3))
+        # Ogni edificio col suo contorno: molti si toccano (il "pettine" lungo la laguna e i
+        # padiglioni attaccati), e unendoli si perderebbe dove finisce uno e comincia l'altro.
+        for group in ('campus', 'bec', 'residence'):
+            fill, stroke = GROUP_COLORS[group][theme]
+            for g in buildings[group]:
+                out.append(path(g, fill))
+            for g in buildings[group]:
+                out.append(path(g, 'none', stroke, 4))
+        # Nomi dell'acqua e delle strade.
+        for name, size, colour, weight, at in [
+            ('Canale di Cannaregio', 46, th['water_text'], 500, 0.5),
+            ('Rio di San Giobbe', 34, th['water_text'], 500, 0.45),
+            ('Fondamenta San Giobbe', 30, th['text'], 600, 0.5),
+            ('Calle delle Beccarie', 30, th['text'], 600, 0.5),
+        ]:
+            ln = named_line(name)
+            inner = frame.buffer(-90)   # i nomi stanno lontani dal bordo, non tagliati
+            if ln is not None and ln.intersects(inner):
+                ln = ln.intersection(inner)
+                if ln.geom_type == 'MultiLineString':
+                    ln = max(ln.geoms, key=lambda l: l.length)
+                out.append(label_on_line(ln, name, size, colour, weight, at))
+        # La laguna: a sinistra della striscia, in verticale come il Canal Salso dello scientifico.
+        lx = max(60, campus.bounds[0] - 150)
+        out.append(text(lx, H * 0.42, 'Laguna', 56, th['water_text'], 500, -90))
+        sol = [b for w, (t, pts) in ways.items() if t.get('name') == 'Ponte Valeria Solesin'
+               and t.get('man_made') == 'bridge' for b in [fr.poly(poly_m(w))]]
+        if sol:
+            c = sol[0].centroid
+            out.append(text(c.x + 250, c.y + 70, 'Ponte Valeria Solesin', 32, th['text'], 600))
+            out.append(text(c.x + 250, c.y + 112, 'Stazione Santa Lucia', 26, th['text'], 500))
+        out.append(f'<text x="{W - 24}" y="{H - 24}" font-family="Inter" font-size="22" fill="{th["credit"]}" '
+                   f'text-anchor="end">© OpenStreetMap contributors</text>')
+        out.append('</svg>')
+        return '\n'.join(out)
+
+    return draw, (pin.x / W, pin.y / H)
+
 
 if __name__ == '__main__':
-    import os
-    outdir = sys.argv[1]
+    osm, outdir = sys.argv[1], sys.argv[2]
     os.makedirs(outdir, exist_ok=True)
+    draw, (px, py) = build(osm)
     for theme in THEMES:
-        open(f'{outdir}/{theme}.svg', 'w').write(build(theme))
+        with open(os.path.join(outdir, f'{theme}.svg'), 'w') as f:
+            f.write(draw(theme))
+    print(f'Pin BEC: map_x = {px:.4f}, map_y = {py:.4f}')
