@@ -203,17 +203,27 @@ bunx supabase seed buckets --linked   # nel progetto in cloud
 
 ## Come lavoriamo
 
-1. Ogni lavoro parte da una issue su GitHub.
+1. Un lavoro può partire da una issue su GitHub; se c'è, la pull request la cita (`Closes #12`).
 2. Si lavora su un branch (`feat/ricerca-guidata`, `fix/scheda-luogo`…), mai su `main`.
-3. Si apre una pull request: la CI esegue lint, tipi e test.
-4. Serve almeno una review approvata e la CI verde per fare merge.
+3. Si apre una pull request verso `main`. La CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) parte a ogni pull request e a ogni push su `main`, con due job:
+   - `check`: `bun install --frozen-lockfile` e `bun run check` (lint, tipi, test Jest);
+   - `database`: avvia un Supabase temporaneo nella macchina della CI, ricrea il database da zero (`bun run db:reset`) e lancia i test pgTAP (`bun run db:test`). Questo database si butta alla fine del job e non ha niente a che fare con il progetto in cloud.
+4. Per fare merge servono una review approvata e i due job verdi. La regola **non** sta nel repository: è una protezione del branch `main` impostata su GitHub (Settings → Branches) da chi amministra il repository.
 
-## Supabase in cloud (quando serve)
+## Il database: in locale e in cloud
 
-Create il progetto su supabase.com scegliendo una **regione UE**, poi:
+Il database vive in due posti:
+
+- **in locale**, uno per sviluppatore: Supabase in Docker (`bun run db:start`). Qui si scrivono e si provano le migrazioni, con `bun run db:reset` e `bun run db:test`;
+- **in cloud**: il progetto Supabase usato dall'app (regione UE). Una modifica ci arriva **solo dopo** che i test della nuova funzione sono passati: in locale e nella CI, con la pull request approvata e unita a `main`.
+
+Per portare in cloud le migrazioni già unite a `main`:
 
 ```bash
 bunx supabase login
 bunx supabase link --project-ref <id-progetto>
-bunx supabase db push          # applica le migrazioni al database in cloud
+bunx supabase db push                # applica al cloud le migrazioni che mancano
+bunx supabase seed buckets --linked  # solo se sono cambiati i file in supabase/storage/
 ```
+
+Il seed (`supabase/seed.sql`, con gli account di prova) vale solo in locale: in cloud non va mai caricato.
