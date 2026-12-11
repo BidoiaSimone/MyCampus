@@ -21,6 +21,8 @@ def R(x, y, w, h):  # rect in PDF px -> canvas
 # Buildings grouped by complex. Colours are placeholders until we see the campus sign:
 # change only the GROUP_COLORS table below.
 GROUPS = {
+    # The complex next to Ponte Solesin, on the side away from the lagoon: on the satellite view
+    # that is where "Biblioteca Area Economica (BEC)" sits.
     'north-west': [R(78,197,60,213), R(138,255,232,35), R(330,208,40,47), R(348,290,22,85),
                    R(160,375,210,35)],
     'north-west-inner': [R(165,297,95,28), R(267,297,61,28), R(165,335,95,28), R(267,335,61,28)],
@@ -72,11 +74,15 @@ def build(theme):
     out.append(f'<rect width="{W}" height="{H}" fill="{t["bg"]}"/>')
     # Water beyond Fondamenta San Giobbe (a fondamenta always runs along a canal).
     out.append(f'<rect x="0" y="{Y(1065):.1f}" width="{W}" height="{H - Y(1065):.1f}" fill="{t["water"]}"/>')
+    # Lagoon on the right: on the satellite view the campus faces the lagoon on its north-west
+    # side, which is the right side here (the PDF has the station at the top, i.e. south-west up).
+    # The diagonal cut of the PDF's campus outline is the shoreline.
+    out.append(poly([(650,0),(900,0),(900,1065),(598,1065),(598,715),(650,645)], t['water']))
     # Campus ground: north-west complex, the square by Ponte Solesin, the main complex.
     out.append(poly([(70,190),(372,190),(372,410),(70,410)], t['ground']))
     out.append(poly([(372,80),(650,80),(650,645),(598,715),(598,1030),(382,1030),(382,437),(372,437)], t['ground']))
     # Streets and walkways, white with a thin edge like the Scientifico map.
-    streets = [R(20,410,700,27), R(358,437,24,593), R(0,1030,820,35)]
+    streets = [R(20,410,630,27), R(358,437,24,593), R(0,1030,598,35)]
     for r in streets: out.append(rect(r, t['street'], t['edge'], 3))
     for r in streets: out.append(rect((r[0]+3, r[1]+3, r[2]-6, r[3]-6), t['street']))
     # Route from the station over Ponte Solesin to the north entrance (dashed, like the cycle path).
@@ -95,10 +101,13 @@ def build(theme):
     out.append(text(X(370), Y(740), 'Calle delle Beccarie', 40, t['text'], 600, rotate=-90))
     out.append(text(W / 2, Y(1048) + 14, 'Fondamenta San Giobbe', 40, t['text'], 600))
     out.append(text(W / 2, Y(1065) + 170, 'Canale di Cannaregio', 52, t['water_text'], 500))
+    out.append(text(X(624) + 18, Y(860), 'Laguna', 52, t['water_text'], 500, rotate=90))
     out.append('</svg>')
     return '\n'.join(out)
 
 if __name__ == '__main__':
+    import os
     outdir = sys.argv[1]
+    os.makedirs(outdir, exist_ok=True)
     for theme in THEMES:
         open(f'{outdir}/{theme}.svg', 'w').write(build(theme))
