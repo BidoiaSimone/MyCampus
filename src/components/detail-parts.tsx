@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Building2, ChevronLeft, Map as MapIcon, Trash2 } from 'lucide-react-native';
+import { Building2, ChevronLeft, ChevronRight, Map as MapIcon, Trash2 } from 'lucide-react-native';
 import { AnimatedPressable } from 'panelui-native/primitives/animated-pressable';
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -82,17 +82,29 @@ type InfoRowProps = {
   note?: string | null;
   /** La riga sopra ha la linea sotto; l'ultima no. */
   divider?: boolean;
+  /** Se c'è, la riga si tocca (con la freccia a destra): es. il piano di un luogo lo apre. */
+  onPress?: () => void;
+  /** Per i lettori di schermo, con `onPress`: cosa succede toccando, es. 'Opens the floor'. */
+  accessibilityHint?: string;
 };
 
 /** Una riga della card: l'icona nel riquadro tenue, 'WHEN' / 'WHERE', il valore e una nota. */
-export function InfoRow({ icon, label, value, note, divider }: InfoRowProps) {
+export function InfoRow({
+  icon,
+  label,
+  value,
+  note,
+  divider,
+  onPress,
+  accessibilityHint,
+}: InfoRowProps) {
   const theme = useTheme();
-  return (
-    <View
-      style={[
-        styles.row,
-        divider ? [styles.divider, { borderBottomColor: theme.eventDivider }] : null,
-      ]}>
+  const rowStyle = [
+    styles.row,
+    divider ? [styles.divider, { borderBottomColor: theme.eventDivider }] : null,
+  ];
+  const content = (
+    <>
       <View style={[styles.tile, { backgroundColor: theme.tonal }]}>{icon}</View>
       <View style={styles.rowTexts}>
         <Text style={[styles.label, { color: theme.textSecondary }]}>{label}</Text>
@@ -103,7 +115,20 @@ export function InfoRow({ icon, label, value, note, divider }: InfoRowProps) {
         )}
         {note ? <Text style={[styles.note, { color: theme.textSecondary }]}>{note}</Text> : null}
       </View>
-    </View>
+      {onPress ? <ChevronRight size={20} color={theme.primary} strokeWidth={2} /> : null}
+    </>
+  );
+
+  if (!onPress) return <View style={rowStyle}>{content}</View>;
+  return (
+    <AnimatedPressable
+      accessibilityRole="button"
+      accessibilityHint={accessibilityHint}
+      pressScale={0.98}
+      onPress={onPress}
+      style={rowStyle}>
+      {content}
+    </AnimatedPressable>
   );
 }
 

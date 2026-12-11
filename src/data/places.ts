@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import { toFloorPlan, toPlanSpot, type FloorPlanRow } from '@/utils/floor-plan';
 import { compareFloors } from '@/utils/format-floor';
 
 import type {
@@ -7,6 +8,8 @@ import type {
   BuildingHit,
   BuildingWithPlaces,
   Category,
+  FloorWithPlaces,
+  PlaceDetail,
   PlaceInBuilding,
   PlaceWithCategory,
   PlaceWithRelations,
@@ -19,6 +22,16 @@ const BUILDING_PHOTOS_BUCKET = 'building-photos';
 function buildingPhotoUrl(path: string | null): string | null {
   return path ? supabase.storage.from(BUILDING_PHOTOS_BUCKET).getPublicUrl(path).data.publicUrl : null;
 }
+
+/** Il bucket di Storage con le piantine dei piani (vedi la migrazione floor_plans). */
+const FLOOR_PLANS_BUCKET = 'floor-plans';
+
+function floorPlanUrl(path: string): string {
+  return supabase.storage.from(FLOOR_PLANS_BUCKET).getPublicUrl(path).data.publicUrl;
+}
+
+/** Le colonne della piantina di un piano, per le select. */
+const PLAN_COLUMNS = 'plan_light_path, plan_dark_path, plan_width, plan_height';
 
 /**
  * Al passo 3, al posto dell'id di un edificio: "va bene qualunque edificio", mostra tutti i
@@ -106,17 +119,80 @@ export async function fetchPlaces(
   return data as unknown as PlaceInBuilding[];
 }
 
-/** Scheda di un luogo, con edificio e categoria. */
-export async function fetchPlace(placeId: string): Promise<PlaceWithRelations> {
+/** Scheda di un luogo: edificio, categoria, il suo piano con la piantina e il punto su di essa. */
+export async function fetchPlace(placeId: string): Promise<PlaceDetail> {
   const { data, error } = await supabase
     .from('places')
     .select(
-      'id, category_id, building_id, name, room_code, floor, floor_id, building_floor:building_floors!places_floor_fkey(label), description, is_verified, verified_at, building:buildings(id, name), category:categories(id, label_en, icon)',
+      `id, category_id, building_id, name, room_code, floor, floor_id, description, is_verified, verified_at, plan_x, plan_y, building_floor:building_floors!places_floor_fkey(id, level, label, ${PLAN_COLUMNS}), building:buildings(id, name), category:categories(id, label_en, icon)`,
     )
     .eq('id', placeId)
     .single();
   if (error) throw error;
-  return data as unknown as PlaceWithRelations;
+  type Row = Omit<PlaceWithRelations, 'building_floor'> & {
+    plan_x: number | null;
+    plan_y: number | null;
+    building_floor: (BuildingFloor & FloorPlanRow) | null;
+  };
+  const { plan_x, plan_y, building_floor: floor, ...place } = data as unknown as Row;
+  return {
+    ...place,
+    building_floor: floor
+      ? {
+          id: floor.id,
+          level: floor.level,
+          label: floor.label,
+          plan: toFloorPlan(floor, floorPlanUrl),
+        }
+      : null,
+    spot: toPlanSpot({ plan_x, plan_y }),
+  };
+}
+
+/** Un piano (da "See all floors" o dalla scheda di un luogo): edificio, piantina e luoghi. */
+export async function fetchFloor(floorId: number): Promise<FloorWithPlaces> {
+  const { data, error } = await supabase
+    .from('building_floors')
+    .select(
+      `id, level, label, ${PLAN_COLUMNS}, building:buildings(id, name, map_label, map_color_light, map_color_dark), places!places_floor_fkey(id, category_id, building_id, name, room_code, floor, floor_id, description, is_verified, verified_at, plan_x, plan_y, category:categories(id, label_en, icon, sort_order))`,
+    )
+    .eq('id', floorId)
+    .order('name', { referencedTable: 'places' })
+    .single();
+  if (error) throw error;
+  type Row = BuildingFloor &
+    FloorPlanRow & {
+      building: {
+        id: string;
+        name: string;
+        map_label: string | null;
+        map_color_light: string | null;
+        map_color_dark: string | null;
+      };
+      places: (Omit<PlaceWithCategory, 'building_floor'> & {
+        plan_x: number | null;
+        plan_y: number | null;
+      })[];
+    };
+  const row = data as unknown as Row;
+  return {
+    id: row.id,
+    level: row.level,
+    label: row.label,
+    building: {
+      id: row.building.id,
+      name: row.building.name,
+      label: row.building.map_label,
+      colorLight: row.building.map_color_light,
+      colorDark: row.building.map_color_dark,
+    },
+    plan: toFloorPlan(row, floorPlanUrl),
+    places: row.places.map(({ plan_x, plan_y, ...place }) => ({
+      ...place,
+      building_floor: { label: row.label },
+      spot: toPlanSpot({ plan_x, plan_y }),
+    })),
+  };
 }
 
 /**
