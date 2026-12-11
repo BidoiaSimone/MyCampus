@@ -47,15 +47,20 @@ export async function fetchCategory(categoryId: string): Promise<Category> {
 }
 
 /**
- * Passo 2: gli edifici che hanno almeno un luogo di quella categoria, con quello che serve alle
- * card: foto, colore e testo del pin, e il piano di ogni luogo (per "2 places · Ground floor").
+ * Passo 2: gli edifici del campus che hanno almeno un luogo di quella categoria, con quello che
+ * serve alle card: foto, colore e testo del pin, e il piano di ogni luogo (per "2 places · Ground floor").
+ * Solo il campus scelto nel profilo: chi è al campus scientifico non vede gli edifici di San Giobbe.
  */
-export async function fetchBuildingsWithCategory(categoryId: string): Promise<BuildingHit[]> {
+export async function fetchBuildingsWithCategory(
+  categoryId: string,
+  campusId: string,
+): Promise<BuildingHit[]> {
   const { data, error } = await supabase
     .from('buildings')
     .select(
       'id, name, address, map_label, map_color_light, map_color_dark, photo_path, places!inner(category_id, floor)',
     )
+    .eq('campus_id', campusId)
     .eq('places.category_id', categoryId)
     .order('name');
   if (error) throw error;
@@ -80,18 +85,21 @@ export async function fetchBuildingsWithCategory(categoryId: string): Promise<Bu
 
 /**
  * Passo 3: i luoghi di quella categoria nell'edificio scelto, con il nome dell'edificio.
- * `buildingId` `null`: in tutti gli edifici.
+ * `buildingId` `null`: in tutti gli edifici del campus `campusId` (mai quelli degli altri campus).
  */
 export async function fetchPlaces(
   categoryId: string,
   buildingId: string | null,
+  campusId: string,
 ): Promise<PlaceInBuilding[]> {
+  // `!inner`: il filtro sul campus dell'edificio toglie il luogo, non solo l'edificio annidato.
   let query = supabase
     .from('places')
     .select(
-      'id, category_id, building_id, name, room_code, floor, floor_id, building_floor:building_floors!places_floor_fkey(label), description, building:buildings(id, name)',
+      'id, category_id, building_id, name, room_code, floor, floor_id, building_floor:building_floors!places_floor_fkey(label), description, building:buildings!inner(id, name, campus_id)',
     )
-    .eq('category_id', categoryId);
+    .eq('category_id', categoryId)
+    .eq('building.campus_id', campusId);
   if (buildingId) query = query.eq('building_id', buildingId);
   const { data, error } = await query.order('floor').order('name');
   if (error) throw error;
