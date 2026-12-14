@@ -66,7 +66,7 @@ select is(
 set local role authenticated;
 set local request.jwt.claims = '{"sub": "00000000-0000-0000-0000-000000000001", "role": "authenticated"}';
 select results_eq(
-  $$ select count(*)::int from public.news $$, array[2],
+  $$ select count(*)::int from public.news where created_by = '00000000-0000-0000-0000-0000000000a1' $$, array[2],
   'uno studente legge le news');
 select throws_ok(
   $$ insert into public.news (campus_id, title, description) values ('scientifico', 'Mia news', 'x') $$,
