@@ -11,10 +11,10 @@ select results_eq(
   $$ select campus_id from public.buildings where id = 'cfz' $$,
   array['zattere'], 'CFZ sta a Zattere');
 select results_eq(
-  $$ select level from public.building_floors where building_id = 'cfz' order by level $$,
+  $$ select level::int from public.building_floors where building_id = 'cfz' order by level $$,
   array[0, 1], 'CFZ ha piano terra e primo piano');
 select results_eq(
-  $$ select floor from public.places where building_id = 'cfz' and name = 'Tesa 3' order by floor $$,
+  $$ select floor::int from public.places where building_id = 'cfz' and name = 'Tesa 3' order by floor $$,
   array[0, 1], 'Tesa 3 è su tutti e due i piani, e floor segue il piano');
 select results_eq(
   $$ select count(*)::int from public.places where building_id = 'cfz' and is_verified $$,

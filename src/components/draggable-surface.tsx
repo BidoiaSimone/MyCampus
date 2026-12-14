@@ -109,8 +109,8 @@ function DraggableContent({
         canvas,
         box,
       );
-      x.value = next.x;
-      y.value = next.y;
+      x.set(next.x);
+      y.set(next.y);
       velocityX.value = event.velocityX;
       velocityY.value = event.velocityY;
       if (!dragged.value) {
@@ -123,8 +123,8 @@ function DraggableContent({
       'worklet';
       // Lasciato andare, il contenuto scivola ancora un po' e si ferma prima dei bordi.
       const max = maxOffset(canvas, box);
-      x.value = withDecay({ velocity: velocityX.value, clamp: [-max.x, max.x] });
-      y.value = withDecay({ velocity: velocityY.value, clamp: [-max.y, max.y] });
+      x.set(withDecay({ velocity: velocityX.value, clamp: [-max.x, max.x] }));
+      y.set(withDecay({ velocity: velocityY.value, clamp: [-max.y, max.y] }));
     },
   });
 
@@ -180,8 +180,8 @@ function DraggableContent({
             hitSlop={4}
             pressScale={0.9}
             onPress={() => {
-              x.value = withTiming(homeOffset.x, { duration: MOVE_MS });
-              y.value = withTiming(homeOffset.y, { duration: MOVE_MS });
+              x.set(withTiming(homeOffset.x, { duration: MOVE_MS }));
+              y.set(withTiming(homeOffset.y, { duration: MOVE_MS }));
               onRecenter();
             }}
             style={styles.recenterSpot}>
