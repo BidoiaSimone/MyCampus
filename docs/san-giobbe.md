@@ -10,7 +10,7 @@ con lo stesso metodo usato per il campus scientifico.
 | Il campus `san-giobbe` (nome e indirizzo), sceglibile da *Change campus* nel profilo | `supabase/migrations/20261211120000_san_giobbe_campus.sql` |
 | L'edificio `bec` (Biblioteca di Area Economica, Cannaregio 810), senza pin né piani | stessa migrazione |
 | La ricerca guidata mostra solo gli edifici e i luoghi del campus scelto nel profilo | `src/data/places.ts`, passi 2 e 3 |
-| Test del database | `supabase/tests/database/09_san_giobbe.test.sql` |
+| Test del database | `supabase/tests/database/10_san_giobbe.test.sql` |
 | La mappa chiara e scura dalle sagome di OpenStreetMap, con il pin della BEC e colori provvisori | `supabase/storage/campus-maps/san-giobbe/`, `scripts/san-giobbe-map.py` (dati in `scripts/data/san-giobbe.osm`), migrazione `20261211140000_san_giobbe_map.sql` |
 
 Cosa vede oggi chi sceglie San Giobbe: home con il nome del campus, la mappa (con il solo pin della BEC), ricerca guidata con *We haven't mapped this service in
