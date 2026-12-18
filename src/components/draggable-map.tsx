@@ -4,7 +4,7 @@ import { DraggableSurface } from '@/components/draggable-surface';
 import { MapCanvas } from '@/components/map-canvas';
 import type { CampusMap, MapPin } from '@/data/types';
 import { pinsCenter } from '@/utils/campus-map';
-import { fixedMapSize, type Size } from '@/utils/map-layout';
+import { fixedMapSize, MAP_SCALE_LIMITS, type Size } from '@/utils/map-layout';
 
 type DraggableMapProps = {
   map: CampusMap;
@@ -31,10 +31,11 @@ export function DraggableMap({ map, selectedId, focusKey, onPinPress, onRecenter
   return (
     <DraggableSurface
       sizeFor={sizeFor}
+      limits={MAP_SCALE_LIMITS}
       home={home}
       focus={focus ? { x: focus.x, y: focus.y } : null}
       focusKey={focusKey}
-      hint="Drag the map to see the rest"
+      hint="Drag or pinch the map"
       recenterLabel="Back to the whole campus"
       onRecenter={onRecenter}>
       {(size) => (
