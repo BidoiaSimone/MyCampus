@@ -31,6 +31,7 @@ expo-env.d.ts
 # Real keys stay local; .env.example (empty template) is committed
 .env
 .env*.local
+.env.example
 .env.keys
 
 # ─── Supabase (local CLI state, contains local secrets) ──────
