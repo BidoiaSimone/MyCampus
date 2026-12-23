@@ -2,7 +2,13 @@ import { LocateFixed, Move } from 'lucide-react-native';
 import { AnimatedPressable } from 'panelui-native/primitives/animated-pressable';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
+import {
+  GestureDetector,
+  usePanGesture,
+  usePinchGesture,
+  useSimultaneousGestures,
+  useTapGesture,
+} from 'react-native-gesture-handler';
 import Animated, {
   cancelAnimation,
   useAnimatedStyle,
@@ -14,10 +20,24 @@ import Animated, {
 import { GlassSurface } from '@/components/glass-surface';
 import { useTheme } from '@/hooks/use-theme';
 import { Fonts } from '@/theme';
-import { clampOffset, maxOffset, offsetForFocus, type Offset, type Size } from '@/utils/map-layout';
+import {
+  clampOffset,
+  maxOffset,
+  offsetForFocus,
+  zoomAround,
+  type Offset,
+  type ScaleLimits,
+  type Size,
+} from '@/utils/map-layout';
 
 /** Quanto dura lo spostamento animato verso un punto o verso il centro. */
 const MOVE_MS = 420;
+
+/** Con il doppio tocco si arriva a questo ingrandimento; un altro doppio tocco torna all'inizio. */
+const DOUBLE_TAP_SCALE = 2;
+
+/** Senza `limits` il contenuto non si ingrandisce (come la piantina, per ora). */
+const NO_ZOOM: ScaleLimits = { min: 1, max: 1 };
 
 type DraggableSurfaceProps = {
   /** Quanto è grande il contenuto, dato il riquadro: è disegnato una volta a questa misura. */
@@ -35,14 +55,17 @@ type DraggableSurfaceProps = {
   onRecenter: () => void;
   /** Il contenuto, disegnato a `size`. */
   children: (size: Size) => ReactNode;
+  /** Quanto si può ingrandire (1 = la misura a cui è disegnato); si parte dal minimo. Senza, non si ingrandisce. */
+  limits?: ScaleLimits;
 };
 
 /**
- * Un contenuto più grande della sua cornice che si trascina con un dito ma non si ingrandisce
- * (la mappa del campus, la piantina di un piano). È disegnato una volta sola a misura fissa, così
- * le scritte e i pin restano nitidi. In alto l'etichetta gialla "trascina" (sparisce al primo
- * trascinamento), in basso a destra il mirino. Se il contenuto sta tutto nella cornice, niente
- * etichetta e niente mirino: non c'è niente da trascinare.
+ * Un contenuto più grande della sua cornice che si trascina con un dito e, se si danno i `limits`,
+ * si ingrandisce con due dita o col doppio tocco (la mappa del campus, la piantina di un piano).
+ * È disegnato una volta sola a misura fissa e ingrandito con una trasformazione. In alto
+ * l'etichetta gialla "trascina" (sparisce al primo trascinamento), in basso a destra il mirino
+ * (torna all'inizio, anche come ingrandimento). Se il contenuto sta tutto nella cornice e non si
+ * può ingrandire, niente etichetta e niente mirino: non c'è niente da fare.
  */
 export function DraggableSurface(props: DraggableSurfaceProps) {
   const [box, setBox] = useState<Size>();
@@ -67,19 +90,29 @@ function DraggableContent({
   hint,
   recenterLabel,
   onRecenter,
+  limits = NO_ZOOM,
   children,
   box,
 }: DraggableSurfaceProps & { box: Size }) {
   const theme = useTheme();
   const canvas = useMemo(() => sizeFor(box), [sizeFor, box]);
-  const homeOffset = useMemo(() => offsetForFocus(home, canvas, box), [home, canvas, box]);
-  const room = maxOffset(canvas, box);
-  const draggable = room.x > 0 || room.y > 0;
+  // Si parte (e col mirino si torna) tutti rimpiccioliti: si vede il contenuto intero, poi si ingrandisce.
+  const startScale = limits.min;
+  const homeOffset = useMemo(
+    () => offsetForFocus(home, canvas, box, startScale),
+    [home, canvas, box, startScale],
+  );
+  const room = maxOffset(canvas, box, startScale);
+  const zoomable = limits.max > limits.min;
+  // Col mirino e l'etichetta quando c'è qualcosa da fare: trascinare, o ingrandire.
+  const interactive = room.x > 0 || room.y > 0 || zoomable;
 
   // All'inizio, se c'è già un punto da mostrare (es. il luogo aperto), si parte da lì.
-  const start = focus ? offsetForFocus(focus, canvas, box) : homeOffset;
+  const start = focus ? offsetForFocus(focus, canvas, box, startScale) : homeOffset;
   const x = useSharedValue(start.x);
   const y = useSharedValue(start.y);
+  // 1 = la misura a cui è disegnato il contenuto; si cambia con pizzico e doppio tocco.
+  const scale = useSharedValue(startScale);
   // La velocità arriva solo durante il movimento: la teniamo per lo scorrimento finale.
   const velocityX = useSharedValue(0);
   const velocityY = useSharedValue(0);
@@ -91,10 +124,10 @@ function DraggableContent({
   const focusY = focus?.y;
   useEffect(() => {
     if (focusX === undefined || focusY === undefined) return;
-    const target = offsetForFocus({ x: focusX, y: focusY }, canvas, box);
+    const target = offsetForFocus({ x: focusX, y: focusY }, canvas, box, scale.get());
     x.value = withTiming(target.x, { duration: MOVE_MS });
     y.value = withTiming(target.y, { duration: MOVE_MS });
-  }, [focusKey, focusX, focusY, canvas, box, x, y]);
+  }, [focusKey, focusX, focusY, canvas, box, x, y, scale]);
 
   const pan = usePanGesture({
     onBegin: () => {
@@ -108,6 +141,7 @@ function DraggableContent({
         { x: x.value + event.changeX, y: y.value + event.changeY },
         canvas,
         box,
+        scale.value,
       );
       x.set(next.x);
       y.set(next.y);
@@ -122,20 +156,72 @@ function DraggableContent({
     onDeactivate: () => {
       'worklet';
       // Lasciato andare, il contenuto scivola ancora un po' e si ferma prima dei bordi.
-      const max = maxOffset(canvas, box);
+      const max = maxOffset(canvas, box, scale.value);
       x.set(withDecay({ velocity: velocityX.value, clamp: [-max.x, max.x] }));
       y.set(withDecay({ velocity: velocityY.value, clamp: [-max.y, max.y] }));
     },
   });
 
+  // Due dita: il punto sotto le dita resta fermo mentre ci si ingrandisce.
+  const pinch = usePinchGesture({
+    onBegin: () => {
+      'worklet';
+      cancelAnimation(x);
+      cancelAnimation(y);
+      cancelAnimation(scale);
+    },
+    onUpdate: (event) => {
+      'worklet';
+      const next = zoomAround(
+        { scale: scale.value, offset: { x: x.value, y: y.value } },
+        event.scaleChange,
+        { x: event.focalX, y: event.focalY },
+        canvas,
+        box,
+        limits,
+      );
+      scale.set(next.scale);
+      x.set(next.offset.x);
+      y.set(next.offset.y);
+    },
+  });
+
+  // Doppio tocco: ingrandisce dove si tocca; se è già ingrandito, torna alla misura iniziale.
+  const doubleTap = useTapGesture({
+    numberOfTaps: 2,
+    onActivate: (event) => {
+      'worklet';
+      cancelAnimation(x);
+      cancelAnimation(y);
+      cancelAnimation(scale);
+      const current = { scale: scale.value, offset: { x: x.value, y: y.value } };
+      const next =
+        scale.value > startScale + 0.01
+          ? { scale: startScale, offset: clampOffset(current.offset, canvas, box, startScale) }
+          : zoomAround(
+              current,
+              DOUBLE_TAP_SCALE / scale.value,
+              { x: event.x, y: event.y },
+              canvas,
+              box,
+              limits,
+            );
+      scale.set(withTiming(next.scale, { duration: MOVE_MS }));
+      x.set(withTiming(next.offset.x, { duration: MOVE_MS }));
+      y.set(withTiming(next.offset.y, { duration: MOVE_MS }));
+    },
+  });
+
+  const gesture = useSimultaneousGestures(pan, pinch, doubleTap);
+
   const canvasStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: x.value }, { translateY: y.value }],
+    transform: [{ translateX: x.value }, { translateY: y.value }, { scale: scale.value }],
   }));
   const hintStyle = useAnimatedStyle(() => ({ opacity: hintOpacity.value }));
 
   return (
     <View style={styles.fill}>
-      <GestureDetector gesture={pan}>
+      <GestureDetector gesture={gesture}>
         <View style={styles.fill} collapsable={false}>
           <Animated.View
             style={[
@@ -151,7 +237,7 @@ function DraggableContent({
         </View>
       </GestureDetector>
 
-      {draggable ? (
+      {interactive ? (
         <>
           {/* Solo per chi vede: con lo screen reader si usano i pin e la riga in basso. */}
           <View
@@ -182,6 +268,7 @@ function DraggableContent({
             onPress={() => {
               x.set(withTiming(homeOffset.x, { duration: MOVE_MS }));
               y.set(withTiming(homeOffset.y, { duration: MOVE_MS }));
+              scale.set(withTiming(startScale, { duration: MOVE_MS }));
               onRecenter();
             }}
             style={styles.recenterSpot}>
