@@ -72,6 +72,7 @@ export function DraggableSurface(props: DraggableSurfaceProps) {
 
   return (
     <View
+      testID="surface"
       style={styles.fill}
       onLayout={(event) => {
         const { width, height } = event.nativeEvent.layout;
@@ -118,6 +119,8 @@ function DraggableContent({
   const velocityY = useSharedValue(0);
   const dragged = useSharedValue(false);
   const hintOpacity = useSharedValue(1);
+  // Le dita si sono mosse da quando è cominciato il (possibile) doppio tocco: non è un doppio tocco.
+  const movedDuringTap = useSharedValue(false);
 
   // Scelto un punto (es. dalla riga in basso), il contenuto scivola fino a lui.
   const focusX = focus?.x;
@@ -130,10 +133,15 @@ function DraggableContent({
   }, [focusKey, focusX, focusY, canvas, box, x, y, scale]);
 
   const pan = usePanGesture({
+    testID: 'surface-pan',
     onBegin: () => {
       'worklet';
       cancelAnimation(x);
       cancelAnimation(y);
+    },
+    onActivate: () => {
+      'worklet';
+      movedDuringTap.set(true);
     },
     onUpdate: (event) => {
       'worklet';
@@ -164,11 +172,16 @@ function DraggableContent({
 
   // Due dita: il punto sotto le dita resta fermo mentre ci si ingrandisce.
   const pinch = usePinchGesture({
+    testID: 'surface-pinch',
     onBegin: () => {
       'worklet';
       cancelAnimation(x);
       cancelAnimation(y);
       cancelAnimation(scale);
+    },
+    onActivate: () => {
+      'worklet';
+      movedDuringTap.set(true);
     },
     onUpdate: (event) => {
       'worklet';
@@ -187,10 +200,18 @@ function DraggableContent({
   });
 
   // Doppio tocco: ingrandisce dove si tocca; se è già ingrandito, torna alla misura iniziale.
+  // Su iOS ogni dito che si appoggia conta come un tocco, quindi anche un pizzico veloce arriva
+  // qui: se intanto le dita si sono mosse (pizzico o trascinamento) non si fa niente.
   const doubleTap = useTapGesture({
+    testID: 'surface-double-tap',
     numberOfTaps: 2,
+    onBegin: () => {
+      'worklet';
+      movedDuringTap.set(false);
+    },
     onActivate: (event) => {
       'worklet';
+      if (movedDuringTap.value) return;
       cancelAnimation(x);
       cancelAnimation(y);
       cancelAnimation(scale);
@@ -214,9 +235,14 @@ function DraggableContent({
 
   const gesture = useSimultaneousGestures(pan, pinch, doubleTap);
 
-  const canvasStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: x.value }, { translateY: y.value }, { scale: scale.value }],
-  }));
+  // Posizione e ingrandimento si animano separatamente (es. un trascinamento mentre la mappa si
+  // rimpicciolisce): si limita qui, all'ingrandimento del momento, così non si vedono mai i bordi.
+  const canvasStyle = useAnimatedStyle(() => {
+    const shown = clampOffset({ x: x.value, y: y.value }, canvas, box, scale.value);
+    return {
+      transform: [{ translateX: shown.x }, { translateY: shown.y }, { scale: scale.value }],
+    };
+  });
   const hintStyle = useAnimatedStyle(() => ({ opacity: hintOpacity.value }));
 
   return (
@@ -224,6 +250,7 @@ function DraggableContent({
       <GestureDetector gesture={gesture}>
         <View style={styles.fill} collapsable={false}>
           <Animated.View
+            testID="surface-canvas"
             style={[
               styles.canvas,
               {
