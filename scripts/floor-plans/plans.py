@@ -71,6 +71,11 @@ THEMES = {
 BUILDING_COLORS = {
     "alfa": ("#ff6280", "#ff375f"),
     "zeta": ("#7a78f0", "#5e5ce6"),
+    "delta": ("#4f86f7", "#3a7bf2"),
+    "beta": ("#3fbf6a", "#30d158"),
+    "gamma": ("#ff9f43", "#ff9f0a"),
+    "epsilon": ("#2fbfb0", "#40c8b8"),
+    "eta": ("#d9a514", "#ffcc00"),
 }
 
 TEXT_STYLES = {"study", "relax", "wc", "room", "food", "help", "office", "garden", "plaza"}
@@ -122,6 +127,10 @@ class Plan:
     def seats(self, box, n=10, direction="v"):
         """File di posti (aule grandi): linee sottili nel colore delle aule."""
         self.items.append(("seats", dict(box=box, n=n, direction=direction)))
+
+    def seat_arcs(self, cx, cy, radii, a0, a1):
+        """File di posti curve (aule a ventaglio): archi concentrici nel colore delle aule."""
+        self.items.append(("arcs", dict(cx=cx, cy=cy, radii=list(radii), a0=a0, a1=a1)))
 
     def shelves(self, box, n=4, direction="v"):
         self.items.append(("shelves", dict(box=box, n=n, direction=direction)))
@@ -277,6 +286,11 @@ class Plan:
                     else:
                         y = Y0 + t * (Y1 - Y0)
                         out.append(f'<line x1="{f(X0 + 1)}" y1="{f(y)}" x2="{f(X1 - 1)}" y2="{f(y)}" stroke="{col}" stroke-width="{sw}" stroke-linecap="round"/>')
+            elif kind == "arcs":
+                for r in d["radii"]:
+                    pts = arc(d["cx"], d["cy"], r, d["a0"], d["a1"], 32)
+                    out.append(f'<polyline points="{poly(pts)}" fill="none" stroke="{T["seat"]}" '
+                               f'stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>')
             elif kind == "tables":
                 for b in d:
                     (X0, Y0), (X1, Y1) = P(b[0], b[1]), P(b[2], b[3])
@@ -402,6 +416,9 @@ def rotated_cw(src: "Plan", title: str) -> "Plan":
             p.items.append((kind, dict(d, box=box(d["box"]), direction=flip[d["direction"]])))
         elif kind == "tables":
             p.items.append((kind, [box(b) for b in d]))
+        elif kind == "arcs":
+            cx, cy = R(d["cx"], d["cy"])
+            p.items.append((kind, dict(d, cx=cx, cy=cy, a0=d["a0"] + 90, a1=d["a1"] + 90)))
         elif kind == "lines":
             segs = [(*R(a, b), *R(c, e)) for a, b, c, e in d["segs"]]
             p.items.append((kind, dict(d, segs=segs)))
@@ -412,3 +429,59 @@ def rotated_cw(src: "Plan", title: str) -> "Plan":
             x, y = R(d["x"], d["y"])
             p.items.append((kind, dict(d, x=x, y=y, vertical=False)))
     return p
+
+
+ROT180_ICON = {"entrance": "entrance-down", "entrance-down": "entrance",
+               "entrance-left": "entrance-right", "entrance-right": "entrance-left"}
+
+
+def transformed(src: "Plan", fn, title: str, turned: bool = False) -> "Plan":
+    """Lo stesso piano con ogni punto passato per fn(x, y) -> (x, y); i testi restano dritti.
+
+    fn deve conservare l'orientamento degli assi (niente rotazioni di 90°: per quelle c'è
+    rotated_cw). turned=True se fn ruota di 180°: le frecce delle icone si girano.
+    """
+    def box(b):
+        (a, c), (e, g) = fn(b[0], b[1]), fn(b[2], b[3])
+        return (min(a, e), min(c, g), max(a, e), max(c, g))
+
+    p = Plan(title, src.building)
+    for kind, d in src.items:
+        if kind in ("outline", "under"):
+            new = [fn(*q) for q in d]
+            if kind == "outline":
+                p.outline_pts = new
+            p.items.append((kind, new))
+        elif kind == "room":
+            p.items.append(("room", dict(d, pts=[fn(*q) for q in d["pts"]],
+                                         at=fn(*d["at"]) if d["at"] else None)))
+        elif kind == "ellipse":
+            cx, cy = fn(d["cx"], d["cy"])
+            p.items.append(("ellipse", dict(d, cx=cx, cy=cy)))
+        elif kind in ("stairs", "seats", "shelves"):
+            p.items.append((kind, dict(d, box=box(d["box"]))))
+        elif kind == "tables":
+            p.items.append((kind, [box(b) for b in d]))
+        elif kind == "arcs":
+            # fn è una traslazione o un giro di 180° (vedi sopra): con turned gli angoli fanno +180
+            cx, cy = fn(d["cx"], d["cy"])
+            da = 180 if turned else 0
+            p.items.append((kind, dict(d, cx=cx, cy=cy, a0=d["a0"] + da, a1=d["a1"] + da)))
+        elif kind == "lines":
+            p.items.append((kind, dict(d, segs=[(*fn(a, b), *fn(c, e)) for a, b, c, e in d["segs"]])))
+        elif kind == "icon":
+            x, y = fn(d["x"], d["y"])
+            k = ROT180_ICON.get(d["kind"], d["kind"]) if turned else d["kind"]
+            p.items.append((kind, dict(d, x=x, y=y, kind=k)))
+        elif kind == "text":
+            x, y = fn(d["x"], d["y"])
+            p.items.append((kind, dict(d, x=x, y=y)))
+    return p
+
+
+def rotated_180(src: "Plan", title: str) -> "Plan":
+    """Lo stesso piano girato di 180°: per avere tutti i piani di un edificio nello stesso verso."""
+    pts = list(src._all_points())
+    W = max(q[0] for q in pts) + min(q[0] for q in pts)
+    H = max(q[1] for q in pts) + min(q[1] for q in pts)
+    return transformed(src, lambda x, y: (W - x, H - y), title, turned=True)
