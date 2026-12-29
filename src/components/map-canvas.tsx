@@ -1,6 +1,6 @@
-import { Image } from 'expo-image';
 import { StyleSheet, useColorScheme, View } from 'react-native';
 
+import { LoadingImage } from '@/components/loading-image';
 import { MapPin } from '@/components/map-pin';
 import type { CampusMap, MapPin as MapPinData } from '@/data/types';
 import { useTheme } from '@/hooks/use-theme';
@@ -24,11 +24,10 @@ export function MapCanvas({ map, size, pinSize = 'md', selectedId = null, onPinP
 
   return (
     <View style={size}>
-      <Image
-        source={{ uri }}
+      <LoadingImage
+        uri={uri}
         style={StyleSheet.absoluteFill}
         contentFit="fill"
-        transition={150}
         accessibilityLabel={`Map of ${map.name}`}
       />
       {map.pins.map((pin) => (

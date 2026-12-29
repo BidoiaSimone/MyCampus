@@ -1,9 +1,9 @@
-import { Image } from 'expo-image';
 import { Building2, ChevronRight } from 'lucide-react-native';
 import { AnimatedPressable } from 'panelui-native/primitives/animated-pressable';
 import { useState } from 'react';
 import { StyleSheet, Text, useColorScheme, View } from 'react-native';
 
+import { LoadingImage } from '@/components/loading-image';
 import type { BuildingHit } from '@/data/types';
 import { useTheme } from '@/hooks/use-theme';
 import { Fonts } from '@/theme';
@@ -35,11 +35,10 @@ export function BuildingCard({ building, subtitle, onPress }: BuildingCardProps)
       onPress={onPress}
       style={[styles.card, { backgroundColor: theme.searchCard, shadowColor: theme.text }]}>
       {building.photoUrl && !failed ? (
-        <Image
-          source={{ uri: building.photoUrl }}
+        <LoadingImage
+          uri={building.photoUrl}
           style={[styles.photo, { backgroundColor: theme.tonal }]}
           contentFit="cover"
-          transition={150}
           onError={() => setFailed(true)}
           accessible={false}
         />
