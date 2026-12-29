@@ -1,10 +1,10 @@
-import { Image } from 'expo-image';
 import { Map as MapIcon, MapPin, Maximize2 } from 'lucide-react-native';
 import { AnimatedPressable } from 'panelui-native/primitives/animated-pressable';
 import { useState } from 'react';
 import { StyleSheet, Text, useColorScheme, View } from 'react-native';
 import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 
+import { LoadingImage } from '@/components/loading-image';
 import type { FloorPlan, PlanSpot } from '@/data/types';
 import { useTheme } from '@/hooks/use-theme';
 import { Fonts } from '@/theme';
@@ -89,7 +89,7 @@ export function FloorPlanCanvas({
 
   return (
     <View style={size} accessible accessibilityRole="image" accessibilityLabel={label}>
-      <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="fill" transition={150} />
+      <LoadingImage uri={uri} style={StyleSheet.absoluteFill} contentFit="fill" scale={scale} />
       {spot ? (
         <Animated.View
           testID="plan-spot"

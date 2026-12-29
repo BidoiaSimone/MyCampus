@@ -1,8 +1,8 @@
-import { Image } from 'expo-image';
 import { ImageOff } from 'lucide-react-native';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { LoadingImage } from '@/components/loading-image';
 import { useTheme } from '@/hooks/use-theme';
 import { FontSize, Fonts, Radius } from '@/theme';
 
@@ -34,11 +34,10 @@ export function BuildingPhoto({ uri, name, style }: BuildingPhotoProps) {
   }
 
   return (
-    <Image
-      source={{ uri }}
+    <LoadingImage
+      uri={uri}
       style={[styles.frame, { backgroundColor: theme.photoPlaceholder }, style]}
       contentFit="cover"
-      transition={150}
       onError={() => setFailed(true)}
       accessibilityLabel={`Photo of ${name}`}
     />
