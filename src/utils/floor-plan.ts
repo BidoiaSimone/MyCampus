@@ -1,5 +1,5 @@
 import type { FloorPlan, PlanSpot } from '@/data/types';
-import { fixedMapSize } from './map-layout';
+import { fixedMapSize, type ScaleLimits } from './map-layout';
 
 /** Le colonne della piantina di un piano (`building_floors`), così come arrivano da Supabase. */
 export type FloorPlanRow = {
@@ -43,8 +43,8 @@ export function containSize(box: Size, image: Size): Size {
 export const PLAN_PIXELS_PER_POINT = 2;
 
 /**
- * La misura fissa della piantina grande (tutto schermo), come la mappa del campus: copre il
- * riquadro ed è `MAP_SCALE` volte più grande, così si trascina. Ma le piantine sono quasi tutte
+ * La misura a cui è disegnata la piantina grande (tutto schermo), come la mappa del campus: copre
+ * il riquadro ed è `MAP_SCALE` volte più grande, così ingrandita resta nitida. Ma le piantine sono quasi tutte
  * orizzontali e il riquadro è verticale: coprirlo in altezza le farebbe enormi e sgranate. Allora
  * la larghezza non supera `PLAN_PIXELS_PER_POINT` pixel dell'immagine per punto (resta nitida),
  * a meno che il riquadro stesso sia più largo (tablet): lì sta almeno tutta dentro (`contain`).
@@ -54,4 +54,17 @@ export function fixedPlanSize(box: Size, image: Size): Size {
   const sharpWidth = image.width / PLAN_PIXELS_PER_POINT;
   const width = Math.max(Math.min(big.width, sharpWidth), containSize(box, image).width);
   return { width, height: (width * image.height) / image.width };
+}
+
+/** Quanto si può ingrandire al massimo la piantina, rispetto alla misura a cui è disegnata. */
+export const PLAN_MAX_SCALE = 2;
+
+/**
+ * Gli ingrandimenti della piantina grande, rispetto a `fixedPlanSize`: al minimo (da cui si
+ * parte) si vede tutta dentro il riquadro, al massimo è `PLAN_MAX_SCALE` volte.
+ */
+export function planScaleLimits(box: Size, image: Size): ScaleLimits {
+  const drawn = fixedPlanSize(box, image);
+  if (drawn.width <= 0) return { min: 1, max: 1 };
+  return { min: containSize(box, image).width / drawn.width, max: PLAN_MAX_SCALE };
 }

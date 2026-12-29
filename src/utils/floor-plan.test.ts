@@ -2,7 +2,9 @@ import { MAP_SCALE } from './map-layout';
 import {
   containSize,
   fixedPlanSize,
+  PLAN_MAX_SCALE,
   PLAN_PIXELS_PER_POINT,
+  planScaleLimits,
   toFloorPlan,
   toPlanSpot,
 } from './floor-plan';
@@ -95,5 +97,30 @@ describe('fixedPlanSize', () => {
   it('still fits the whole plan in a box wider than that (tablet)', () => {
     const size = fixedPlanSize({ width: 1300, height: 900 }, { width: 2120, height: 512 });
     expect(size.width).toBeCloseTo(1300);
+  });
+});
+
+describe('planScaleLimits', () => {
+  const phone = { width: 360, height: 560 };
+
+  it.each([
+    ['wide', { width: 2120, height: 512 }],
+    ['almost square', { width: 2120, height: 1800 }],
+    ['tall', { width: 700, height: 2100 }],
+  ])('starts with the whole %s plan inside the box, touching two edges', (_, image) => {
+    const drawn = fixedPlanSize(phone, image);
+    const { min, max } = planScaleLimits(phone, image);
+    const width = drawn.width * min;
+    const height = drawn.height * min;
+    expect(width).toBeLessThanOrEqual(phone.width + 0.01);
+    expect(height).toBeLessThanOrEqual(phone.height + 0.01);
+    expect(Math.max(width / phone.width, height / phone.height)).toBeCloseTo(1);
+    expect(max).toBe(PLAN_MAX_SCALE);
+  });
+
+  it('can still zoom on a tablet, where the plan is drawn to fit', () => {
+    const { min, max } = planScaleLimits({ width: 1300, height: 900 }, { width: 2120, height: 512 });
+    expect(min).toBeCloseTo(1);
+    expect(max).toBeGreaterThan(min);
   });
 });

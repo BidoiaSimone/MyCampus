@@ -6,7 +6,8 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { createGestureController } from 'react-native-gesture-handler/jest-utils';
 import { getAnimatedStyle } from 'react-native-reanimated';
 
-import { MAP_SCALE_LIMITS, maxOffset } from '@/utils/map-layout';
+import { fixedPlanSize, planScaleLimits } from '@/utils/floor-plan';
+import { MAP_SCALE_LIMITS, maxOffset, type Size } from '@/utils/map-layout';
 
 import { DraggableSurface } from './draggable-surface';
 
@@ -144,5 +145,42 @@ describe('DraggableSurface', () => {
 
     expect(view().scale).toBeCloseTo(MAP_SCALE_LIMITS.min);
     expectNoEmptyBands();
+  });
+
+  it('opens a floor plan whole and centred, even on a marked place, then zooms with a pinch', async () => {
+    const image = { width: 2120, height: 512 };
+    const limitsFor = (b: Size) => planScaleLimits(b, image);
+    await render(
+      <GestureHandlerRootView>
+        <DraggableSurface
+          sizeFor={(b) => fixedPlanSize(b, image)}
+          limits={limitsFor}
+          home={{ x: 0.5, y: 0.5 }}
+          focus={{ x: 0.9, y: 0.1 }}
+          focusKey={0}
+          hint="Pinch"
+          recenterLabel="Recenter"
+          onRecenter={jest.fn()}>
+          {() => <Text>plan</Text>}
+        </DraggableSurface>
+      </GestureHandlerRootView>,
+    );
+    await fireEvent(screen.getByTestId('surface'), 'layout', { nativeEvent: { layout: box } });
+    await wait(500);
+
+    const opened = view();
+    expect(fixedPlanSize(box, image).width * opened.scale).toBeCloseTo(box.width);
+    expect(opened.x).toBeCloseTo(0);
+    expect(opened.y).toBeCloseTo(0);
+
+    const pinch = createGestureController('surface-pinch');
+    await act(async () => {
+      pinch.begin();
+      pinch.activate({ scale: 1, ...corner });
+      pinch.update({ scale: 2, ...corner });
+      pinch.end();
+    });
+    await wait(50);
+    expect(view().scale).toBeCloseTo(opened.scale * 2);
   });
 });

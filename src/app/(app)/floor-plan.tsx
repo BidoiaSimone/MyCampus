@@ -11,7 +11,7 @@ import { fetchFloor } from '@/data/places';
 import type { FloorPlan, FloorWithPlaces } from '@/data/types';
 import { useAsync } from '@/hooks/use-async';
 import { useTheme } from '@/hooks/use-theme';
-import { fixedPlanSize } from '@/utils/floor-plan';
+import { fixedPlanSize, planScaleLimits } from '@/utils/floor-plan';
 import { floorName } from '@/utils/format-floor';
 import type { Size } from '@/utils/map-layout';
 
@@ -23,9 +23,9 @@ type Selection = { id: string; n: number };
 
 /**
  * La piantina di un piano a tutto schermo, come la mappa del campus: indaco, il nome del piano
- * in giallo accanto a indietro, la piantina nella cornice bianca (si trascina, non si ingrandisce)
- * e sotto i luoghi segnati da toccare per portarci la piantina. Con `place` si apre già su quel
- * luogo, segnato.
+ * in giallo accanto a indietro, la piantina nella cornice bianca (si apre tutta intera, poi si
+ * ingrandisce con due dita e si trascina) e sotto i luoghi segnati da toccare per trovarli. Con
+ * `place` si apre con quel luogo già segnato.
  */
 export default function FloorPlanScreen() {
   const { floor: floorId, place } = useLocalSearchParams<{ floor: string; place?: string }>();
@@ -67,7 +67,7 @@ function FloorPlanView({ floor, placeId }: { floor: FloorWithPlaces; placeId?: s
             ? `${opened.name} isn’t marked on the plan yet`
             : 'Tap a place to find it on the plan'
         }
-        hint="Moves the plan to this place"
+        hint="Marks this place on the plan"
         items={marked.map((p) => ({ id: p.id, name: p.name, dot: theme.planSpot }))}
         selectedId={selected?.id ?? null}
         onSelect={(id) => setSelection((current) => ({ id, n: (current?.n ?? 0) + 1 }))}
@@ -109,20 +109,23 @@ type DraggablePlanProps = {
 
 function DraggablePlan({ plan, floorName: name, selected, focusKey, onRecenter }: DraggablePlanProps) {
   const sizeFor = useCallback((box: Size) => fixedPlanSize(box, plan.size), [plan.size]);
+  const limits = useCallback((box: Size) => planScaleLimits(box, plan.size), [plan.size]);
 
   return (
     <DraggableSurface
       sizeFor={sizeFor}
+      limits={limits}
       home={CENTER}
       focus={selected?.spot ?? null}
       focusKey={focusKey}
-      hint="Drag the plan to see the rest"
+      hint="Pinch to zoom the plan"
       recenterLabel="Back to the whole floor"
       onRecenter={onRecenter}>
-      {(size) => (
+      {(size, scale) => (
         <FloorPlanCanvas
           plan={plan}
           size={size}
+          scale={scale}
           floorName={name}
           spot={selected?.spot}
           spotName={selected?.name}

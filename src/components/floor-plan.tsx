@@ -3,6 +3,7 @@ import { Map as MapIcon, MapPin, Maximize2 } from 'lucide-react-native';
 import { AnimatedPressable } from 'panelui-native/primitives/animated-pressable';
 import { useState } from 'react';
 import { StyleSheet, Text, useColorScheme, View } from 'react-native';
+import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 
 import type { FloorPlan, PlanSpot } from '@/data/types';
 import { useTheme } from '@/hooks/use-theme';
@@ -25,7 +26,7 @@ type FloorPlanImageProps = {
 
 /**
  * La piantina di un piano (chiara o scura secondo il tema), la più grande che sta nello spazio
- * senza deformarsi, centrata. Non si ingrandisce, come la mappa del campus.
+ * senza deformarsi, centrata. Qui non si ingrandisce: si apre a tutto schermo.
  */
 export function FloorPlanImage({
   plan,
@@ -59,13 +60,22 @@ type FloorPlanCanvasProps = {
   floorName: string;
   spot?: PlanSpot | null;
   spotName?: string;
+  /** L'ingrandimento della piantina, se si può ingrandire: il segno resta della stessa misura. */
+  scale?: SharedValue<number>;
 };
 
 /**
  * La piantina (chiara o scura secondo il tema) a una misura data, con il segno del luogo se
- * c'è. La usano la card e la piantina a tutto schermo, che si trascina come la mappa.
+ * c'è. La usano la card e la piantina a tutto schermo, che si trascina e si ingrandisce.
  */
-export function FloorPlanCanvas({ plan, size, floorName, spot, spotName }: FloorPlanCanvasProps) {
+export function FloorPlanCanvas({
+  plan,
+  size,
+  floorName,
+  spot,
+  spotName,
+  scale,
+}: FloorPlanCanvasProps) {
   const theme = useTheme();
   const dark = useColorScheme() === 'dark';
   const uri = dark && plan.darkUrl ? plan.darkUrl : plan.lightUrl;
@@ -73,12 +83,16 @@ export function FloorPlanCanvas({ plan, size, floorName, spot, spotName }: Floor
     spot && spotName
       ? `Floor plan of ${floorName}, ${spotName} is marked`
       : `Floor plan of ${floorName}`;
+  const spotStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: scale ? 1 / scale.value : 1 }],
+  }));
 
   return (
     <View style={size} accessible accessibilityRole="image" accessibilityLabel={label}>
       <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="fill" transition={150} />
       {spot ? (
-        <View
+        <Animated.View
+          testID="plan-spot"
           style={[
             styles.spot,
             {
@@ -87,9 +101,10 @@ export function FloorPlanCanvas({ plan, size, floorName, spot, spotName }: Floor
               backgroundColor: theme.planSpot,
               borderColor: theme.planSpotBorder,
             },
+            spotStyle,
           ]}>
           <MapPin size={14} color={theme.onPlanSpot} strokeWidth={2.5} />
-        </View>
+        </Animated.View>
       ) : null}
     </View>
   );
