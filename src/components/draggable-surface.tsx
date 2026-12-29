@@ -15,6 +15,7 @@ import Animated, {
   useSharedValue,
   withDecay,
   withTiming,
+  type SharedValue,
 } from 'react-native-reanimated';
 
 import { GlassSurface } from '@/components/glass-surface';
@@ -33,10 +34,10 @@ import {
 /** Quanto dura lo spostamento animato verso un punto o verso il centro. */
 const MOVE_MS = 420;
 
-/** Con il doppio tocco si arriva a questo ingrandimento; un altro doppio tocco torna all'inizio. */
-const DOUBLE_TAP_SCALE = 2;
+/** Il doppio tocco ingrandisce di tanto rispetto all'inizio; un altro doppio tocco ci torna. */
+const DOUBLE_TAP_FACTOR = 2.6;
 
-/** Senza `limits` il contenuto non si ingrandisce (come la piantina, per ora). */
+/** Senza `limits` il contenuto non si ingrandisce. */
 const NO_ZOOM: ScaleLimits = { min: 1, max: 1 };
 
 type DraggableSurfaceProps = {
@@ -53,10 +54,13 @@ type DraggableSurfaceProps = {
   recenterLabel: string;
   /** Il tasto mirino: il contenuto torna a `home`. */
   onRecenter: () => void;
-  /** Il contenuto, disegnato a `size`. */
-  children: (size: Size) => ReactNode;
-  /** Quanto si può ingrandire (1 = la misura a cui è disegnato); si parte dal minimo. Senza, non si ingrandisce. */
-  limits?: ScaleLimits;
+  /** Il contenuto, disegnato a `size`; `scale` è l'ingrandimento del momento. */
+  children: (size: Size, scale: SharedValue<number>) => ReactNode;
+  /**
+   * Quanto si può ingrandire (1 = la misura a cui è disegnato), anche in base al riquadro; si
+   * parte dal minimo. Senza, non si ingrandisce.
+   */
+  limits?: ScaleLimits | ((box: Size) => ScaleLimits);
 };
 
 /**
@@ -91,12 +95,16 @@ function DraggableContent({
   hint,
   recenterLabel,
   onRecenter,
-  limits = NO_ZOOM,
+  limits: limitsProp = NO_ZOOM,
   children,
   box,
 }: DraggableSurfaceProps & { box: Size }) {
   const theme = useTheme();
   const canvas = useMemo(() => sizeFor(box), [sizeFor, box]);
+  const limits = useMemo(
+    () => (typeof limitsProp === 'function' ? limitsProp(box) : limitsProp),
+    [limitsProp, box],
+  );
   // Si parte (e col mirino si torna) tutti rimpiccioliti: si vede il contenuto intero, poi si ingrandisce.
   const startScale = limits.min;
   const homeOffset = useMemo(
@@ -221,7 +229,7 @@ function DraggableContent({
           ? { scale: startScale, offset: clampOffset(current.offset, canvas, box, startScale) }
           : zoomAround(
               current,
-              DOUBLE_TAP_SCALE / scale.value,
+              (startScale * DOUBLE_TAP_FACTOR) / scale.value,
               { x: event.x, y: event.y },
               canvas,
               box,
@@ -259,7 +267,7 @@ function DraggableContent({
               },
               canvasStyle,
             ]}>
-            {children(canvas)}
+            {children(canvas, scale)}
           </Animated.View>
         </View>
       </GestureDetector>
